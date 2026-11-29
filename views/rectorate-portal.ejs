@@ -706,6 +706,115 @@ body { overscroll-behavior: none; }
   }
 }
 
+
+/* FIX: independent sidebar and content scrolling */
+html, body {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden !important;
+}
+
+.app {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+.portal-layout {
+    display: grid;
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+.right-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0 !important;
+    min-width: 0;
+    overflow: hidden !important;
+}
+
+.right-scroll {
+    display: block;
+    flex: 1 1 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0 !important;
+    min-width: 0;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.right-scroll > main {
+    height: auto !important;
+    min-height: max-content;
+    overflow: visible !important;
+}
+
+/* NEW SIDEBAR COLOR: deep institutional navy */
+.sidebar {
+    background: #172554 !important;
+    color: #ffffff !important;
+    height: 100%;
+    min-height: 0 !important;
+    overflow-x: hidden;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.sidebar a,
+.sidebar button,
+.sidebar h1,
+.sidebar h2,
+.sidebar h3,
+.sidebar p,
+.sidebar span,
+.sidebar i {
+    color: #ffffff;
+}
+
+.sidebar a:hover,
+.sidebar button:hover {
+    background: #263b70 !important;
+}
+
+@media (max-width: 820px) {
+    .portal-layout {
+        display: block;
+        height: 100%;
+        min-height: 0 !important;
+    }
+
+    .sidebar {
+        position: fixed;
+        z-index: 60;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        height: 100vh;
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow-y: auto !important;
+    }
+
+    .right-panel,
+    .right-scroll {
+        width: 100%;
+        height: 100%;
+        min-height: 0 !important;
+    }
+}
+
 </style>
 </head>
 <body>

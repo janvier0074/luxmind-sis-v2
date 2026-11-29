@@ -8751,6 +8751,12 @@ app.post('/activate/:token', activationRateLimiter, async (req, res) => {
 });
 
 
+
+// HOD Management Workspaces landing page
+app.get('/sis/department-head/management', requireRole('department_head'), (req, res) => {
+  res.redirect('/sis/department-head/management/budget');
+});
+
 app.listen(PORT, () => {
   console.log(`✅ LuxMind SIS running on port ${PORT}`);
 });

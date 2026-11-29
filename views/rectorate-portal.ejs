@@ -174,7 +174,6 @@ html[data-theme="dark"] .nav-link.active{color:#a8d7f4}
 </head>
 <body>
 <%
-  const user = (typeof user !== 'undefined' && user) ? user : {};
   const activeAppointments = (typeof appointments !== 'undefined' && Array.isArray(appointments)) ? appointments : [];
   const appointment = activeAppointments.find(a => String(a.status || '').toLowerCase() === 'active') || activeAppointments[0] || {};
   const fullName = user.full_name || user.fullname || user.name || user.username || 'Officeholder';

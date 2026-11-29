@@ -2,165 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Department Management & Governance | LuxMind</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
-:root {
-  --bg:#f3f6fb;--surface:#fff;--text:#17243a;--muted:#64748b;
-  --line:#e2e8f0;--primary:#2457c5;--soft:#eaf0ff;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
-.page{max-width:1250px;margin:auto;padding:22px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
-.back{display:inline-flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--line);padding:10px 14px;border-radius:10px;color:var(--text);text-decoration:none;font-weight:700}
-h1{font-size:clamp(21px,3vw,30px);margin:0 0 6px}
-.subtitle{color:var(--muted);font-size:13px}
-.identity{background:linear-gradient(120deg,#173b83,#2867d5);color:white;border-radius:15px;padding:20px;margin-bottom:20px}
-.identity small{opacity:.8;font-weight:600}
-.identity h2{margin:7px 0;font-size:21px}
-.identity p{margin:0;opacity:.88;font-size:13px}
-.section-title{font-size:16px;margin:24px 0 12px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:17px;min-width:0}
-.card-head{display:flex;align-items:center;gap:11px;margin-bottom:10px}
-.card-icon{width:37px;height:37px;display:grid;place-items:center;background:var(--soft);color:var(--primary);border-radius:10px}
-.card h3{font-size:14px;margin:0}
-.card p{font-size:12px;line-height:1.55;color:var(--muted);margin:0 0 12px}
-.action{display:inline-flex;text-decoration:none;background:var(--soft);color:var(--primary);padding:8px 11px;border-radius:8px;font-size:12px;font-weight:700}
-.info{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:17px}
-.info p{font-size:13px;color:var(--muted);line-height:1.6;margin:6px 0}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.page{padding:13px}.grid{grid-template-columns:1fr}.identity{padding:16px}.card{padding:14px}}
+:root{--bg:#f3f6fb;--surface:#fff;--text:#17243a;--muted:#64748b;--line:#e2e8f0;--primary:#2457c5;--soft:#eaf0ff;--shadow:0 5px 18px rgba(22,40,75,.06)}
+[data-theme="dark"]{--bg:#101827;--surface:#182438;--text:#e7edf7;--muted:#a4b1c5;--line:#304057;--primary:#8bb2ff;--soft:#233858;--shadow:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
+.page{max-width:1250px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:clamp(22px,3vw,30px);margin:0 0 5px}.sub{font-size:13px;color:var(--muted)}
+.back{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 13px;text-decoration:none;color:var(--text);font-size:13px;font-weight:700}
+.hero{background:linear-gradient(115deg,#173b83,#2867d5);color:white;padding:20px;border-radius:15px;margin-bottom:22px}.hero small{opacity:.8;font-weight:700;letter-spacing:.08em}.hero h2{margin:8px 0 5px;font-size:21px}.hero p{margin:0;font-size:13px;opacity:.9}
+h3.section{font-size:16px;margin:22px 0 12px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.module{display:block;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:17px;text-decoration:none;color:var(--text);box-shadow:var(--shadow);transition:.16s}
+.module:hover{border-color:var(--primary);transform:translateY(-2px)}.module-top{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.ico{width:39px;height:39px;border-radius:10px;background:var(--soft);color:var(--primary);display:grid;place-items:center;font-size:16px}
+.module strong{font-size:14px}.module p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}.open{display:block;color:var(--primary);font-size:12px;font-weight:700;margin-top:12px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.page{padding:13px}.grid{grid-template-columns:1fr}.hero{padding:16px}}
 </style>
 </head>
 <body>
 <main class="page">
-  <div class="top">
-    <div>
-      <h1>Department Management & Governance</h1>
-      <div class="subtitle">Department leadership, coordination, decisions and accountability</div>
-    </div>
-    <a class="back" href="/sis/department-head"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
-  </div>
-
-  <section class="identity">
-    <small>DEPARTMENT MANAGEMENT WORKSPACE</small>
-    <h2><%= departmentName || 'Assigned Department' %></h2>
-    <p>Manage departmental responsibilities, coordinate academic work and track decisions.</p>
-  </section>
-
-  
-  <h2 class="section-title">Departmental Tasks & Actions</h2>
-  <section class="info" style="margin-bottom:14px">
-    <form method="POST" action="/sis/department-head/management/tasks">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
-        <label style="font-size:12px;font-weight:700">Task title *
-          <input name="title" required maxlength="200" placeholder="Enter task title"
-            style="display:block;width:100%;padding:11px;margin-top:6px;border:1px solid var(--line);border-radius:8px">
-        </label>
-        <label style="font-size:12px;font-weight:700">Assigned person
-          <input name="assigned_to" maxlength="200" placeholder="Staff member or responsible person"
-            style="display:block;width:100%;padding:11px;margin-top:6px;border:1px solid var(--line);border-radius:8px">
-        </label>
-        <label style="font-size:12px;font-weight:700">Deadline
-          <input type="date" name="due_date"
-            style="display:block;width:100%;padding:10px;margin-top:6px;border:1px solid var(--line);border-radius:8px">
-        </label>
-      </div>
-      <label style="display:block;font-size:12px;font-weight:700;margin-top:12px">Description
-        <textarea name="description" rows="3" placeholder="Describe the expected action or outcome"
-          style="display:block;width:100%;padding:11px;margin-top:6px;border:1px solid var(--line);border-radius:8px;resize:vertical"></textarea>
-      </label>
-      <button type="submit" style="margin-top:12px;background:#2457c5;color:white;border:0;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer">
-        <i class="fas fa-plus"></i> Create Department Task
-      </button>
-    </form>
-  </section>
-
-  <section class="info">
-    <strong>Department Task Register</strong>
-    <% if (tasks && tasks.length) { %>
-      <div style="overflow-x:auto;margin-top:12px">
-        <table style="width:100%;border-collapse:collapse;font-size:12px">
-          <thead><tr style="text-align:left;background:var(--soft)">
-            <th style="padding:10px">Task</th><th style="padding:10px">Assigned to</th>
-            <th style="padding:10px">Deadline</th><th style="padding:10px">Status</th>
-          </tr></thead>
-          <tbody>
-          <% tasks.forEach(task => { %>
-            <tr style="border-bottom:1px solid var(--line)">
-              <td style="padding:10px;min-width:150px"><strong><%= task.title %></strong>
-                <% if (task.description) { %><div style="color:var(--muted);margin-top:4px"><%= task.description %></div><% } %>
-              </td>
-              <td style="padding:10px"><%= task.assigned_to || 'Not assigned' %></td>
-              <td style="padding:10px"><%= task.due_date ? new Date(task.due_date).toLocaleDateString() : 'Not set' %></td>
-              <td style="padding:10px"><%= task.status %></td>
-            </tr>
-          <% }) %>
-          </tbody>
-        </table>
-      </div>
-    <% } else { %>
-      <p>No departmental tasks have been created yet.</p>
-    <% } %>
-  </section>
-
-  <h2 class="section-title">Management & Governance Functions</h2>
-  <div class="grid">
-    <article class="card">
-      <div class="card-head"><span class="card-icon"><i class="fas fa-list-check"></i></span><h3>Tasks & Actions</h3></div>
-      <p>Create departmental tasks, assign responsibilities, set deadlines and monitor completion.</p>
-      <span class="action">Management workspace</span>
-    </article>
-    <article class="card">
-      <div class="card-head"><span class="card-icon"><i class="fas fa-stamp"></i></span><h3>Decisions & Approvals</h3></div>
-      <p>Review departmental requests and record decisions within the authority delegated to the Head.</p>
-      <a class="action" href="/sis/hod/withdrawals">Review Withdrawal Requests</a>
-    </article>
-    <article class="card">
-      <div class="card-head"><span class="card-icon"><i class="fas fa-users-gear"></i></span><h3>Staff Responsibilities</h3></div>
-      <p>Coordinate academic staff, responsibilities, assignments and departmental follow-up.</p>
-      <span class="action">Staff coordination</span>
-    </article>
-    <article class="card">
-      <div class="card-head"><span class="card-icon"><i class="fas fa-graduation-cap"></i></span><h3>Academic Coordination</h3></div>
-      <p>Coordinate programmes, curriculum matters, teaching activities and academic quality.</p>
-      <span class="action">Academic coordination</span>
-    </article>
-    <article class="card">
-      <div class="card-head"><span class="card-icon"><i class="fas fa-people-group"></i></span><h3>Meetings & Committees</h3></div>
-      <p>Organize departmental meetings, document resolutions and follow up agreed actions.</p>
-      <span class="action">Meeting coordination</span>
-    </article>
-    <article class="card">
-      <div class="card-head"><span class="card-icon"><i class="fas fa-file-signature"></i></span><h3>Reports & Recommendations</h3></div>
-      <p>Prepare departmental reports and submit recommendations to the Dean.</p>
-      <span class="action">Reporting workspace</span>
-    </article>
-    <article class="card">
-      <div class="card-head"><span class="card-icon"><i class="fas fa-bullhorn"></i></span><h3>Directives & Communication</h3></div>
-      <p>Coordinate official departmental communication and track responses to instructions.</p>
-      <span class="action">Communication</span>
-    </article>
-    <article class="card">
-      <div class="card-head"><span class="card-icon"><i class="fas fa-shield-halved"></i></span><h3>Compliance & Accountability</h3></div>
-      <p>Monitor deadlines, unresolved matters, policy compliance and decision records.</p>
-      <span class="action">Accountability</span>
-    </article>
-    <article class="card">
-      <div class="card-head"><span class="card-icon"><i class="fas fa-arrow-up-right-dots"></i></span><h3>Dean Escalations</h3></div>
-      <p>Prepare issues and proposals requiring faculty-level review or authorization.</p>
-      <span class="action">Faculty coordination</span>
-    </article>
-  </div>
-
-  <h2 class="section-title">Authority & Governance</h2>
-  <section class="info">
-    <strong>Department Head responsibilities</strong>
-    <p>Departmental actions and decisions must remain within the authority delegated to the Head of Department. Matters requiring faculty-level, Registrar or Finance authorization must be referred to the appropriate office. Decisions should retain an accountable actor, date and recorded outcome.</p>
-  </section>
+<header class="top">
+  <div><h1>Department Management & Governance</h1><div class="sub">Department leadership, decisions, coordination and accountability</div></div>
+  <a class="back" href="/sis/department-head"><i class="fa-solid fa-arrow-left"></i> Back to Dashboard</a>
+</header>
+<section class="hero">
+  <small>DEPARTMENT MANAGEMENT WORKSPACE</small>
+  <h2><%= departmentName %></h2>
+  <p>Choose a management function to open its workspace, create records and follow up actions.</p>
+</section>
+<h3 class="section">Management & Governance Functions</h3>
+<div class="grid">
+  <a class="module" href="/sis/department-head/management/tasks"><div class="module-top"><span class="ico"><i class="fa-solid fa-list-check"></i></span><strong>Tasks & Actions</strong></div><p>Create tasks, assign responsibility, set deadlines and track completion.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
+  <a class="module" href="/sis/department-head/management/decisions"><div class="module-top"><span class="ico"><i class="fa-solid fa-stamp"></i></span><strong>Decisions & Approvals</strong></div><p>Record decisions, recommendations, review outcomes and approval follow-up.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
+  <a class="module" href="/sis/department-head/management/staff"><div class="module-top"><span class="ico"><i class="fa-solid fa-users-gear"></i></span><strong>Staff Responsibilities</strong></div><p>Assign staff duties, identify responsible persons and monitor delivery.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
+  <a class="module" href="/sis/department-head/management/academic"><div class="module-top"><span class="ico"><i class="fa-solid fa-graduation-cap"></i></span><strong>Academic Coordination</strong></div><p>Track programme, curriculum, teaching, examination and quality matters.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
+  <a class="module" href="/sis/department-head/management/meetings"><div class="module-top"><span class="ico"><i class="fa-solid fa-people-group"></i></span><strong>Meetings & Committees</strong></div><p>Record meetings, agendas, minutes, resolutions and follow-up actions.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
+  <a class="module" href="/sis/department-head/management/reports"><div class="module-top"><span class="ico"><i class="fa-solid fa-file-signature"></i></span><strong>Reports & Recommendations</strong></div><p>Prepare departmental reports and record recommendations for the Dean.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
+  <a class="module" href="/sis/department-head/management/directives"><div class="module-top"><span class="ico"><i class="fa-solid fa-bullhorn"></i></span><strong>Directives & Communication</strong></div><p>Record official directives, communications and response follow-up.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
+  <a class="module" href="/sis/department-head/management/compliance"><div class="module-top"><span class="ico"><i class="fa-solid fa-shield-halved"></i></span><strong>Compliance & Accountability</strong></div><p>Track compliance issues, corrective actions, deadlines and outcomes.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
+  <a class="module" href="/sis/department-head/management/escalations"><div class="module-top"><span class="ico"><i class="fa-solid fa-arrow-up-right-dots"></i></span><strong>Dean Escalations</strong></div><p>Record matters requiring Dean review and track their submission status.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
+</div>
 </main>
 </body>
 </html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= moduleInfo.title %> | LuxMind</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--bg:#f3f6fb;--surface:#fff;--text:#17243a;--muted:#64748b;--line:#e2e8f0;--primary:#2457c5;--soft:#eaf0ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}.page{max-width:1050px;margin:auto;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}h1{font-size:clamp(21px,3vw,28px);margin:0 0 5px}.muted{color:var(--muted);font-size:13px}
+a.back{display:inline-block;text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--line);padding:10px 13px;border-radius:9px;font-size:13px;font-weight:700}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:15px}
+.panel h2{font-size:16px;margin:0 0 14px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:12px;font-weight:700}input,textarea{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+textarea{resize:vertical}.wide{grid-column:1/-1}button{border:0;background:#2457c5;color:white;padding:11px 15px;border-radius:8px;font-weight:700;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--soft)}
+.status{padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--text);font-size:12px}
+@media(max-width:600px){.page{padding:13px}.fields{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:14px}table{min-width:650px}}
+</style>
+</head>
+<body>
+<main class="page">
+<header>
+  <div><h1><i class="fa-solid <%= moduleInfo.icon %>"></i> <%= moduleInfo.title %></h1><div class="muted"><%= departmentName %> · Department management workspace</div></div>
+  <a class="back" href="/sis/department-head/management"><i class="fa-solid fa-arrow-left"></i> Management Home</a>
+</header>
+<section class="panel">
+  <h2><%= moduleInfo.action %></h2>
+  <form method="POST" action="/sis/department-head/management/<%= moduleKey %>/items">
+    <div class="fields">
+      <label>Title *
+        <input name="title" maxlength="200" required placeholder="Enter a clear title">
+      </label>
+      <label>Responsible person
+        <input name="responsible_person" maxlength="200" placeholder="Name of responsible person">
+      </label>
+      <label>Due date
+        <input type="date" name="due_date">
+      </label>
+      <label class="wide">Details / description
+        <textarea name="details" rows="3" placeholder="Describe the matter, expected action or outcome"></textarea>
+      </label>
+    </div>
+    <button type="submit" style="margin-top:13px"><i class="fa-solid fa-plus"></i> Save Record</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>Department Register</h2>
+  <% if (records.length) { %>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th>Title / Details</th><th>Responsible</th><th>Due date</th><th>Status</th><th>Update</th></tr></thead>
+    <tbody>
+    <% records.forEach(record => { %>
+      <tr>
+        <td><strong><%= record.title %></strong><% if(record.details){ %><div class="muted" style="margin-top:5px"><%= record.details %></div><% } %></td>
+        <td><%= record.responsible_person || 'Not assigned' %></td>
+        <td><%= record.due_date ? new Date(record.due_date).toLocaleDateString() : 'Not set' %></td>
+        <td><%= record.status.replace('_',' ') %></td>
+        <td>
+          <form method="POST" action="/sis/department-head/management/<%= moduleKey %>/items/<%= record.id %>/status" style="display:flex;gap:6px;align-items:center">
+            <select class="status" name="status">
+              <% ['open','in_progress','pending_review','completed','rejected'].forEach(status => { %>
+                <option value="<%= status %>" <%= record.status===status?'selected':'' %>><%= status.replace('_',' ') %></option>
+              <% }) %>
+            </select>
+            <button type="submit" style="padding:7px 9px">Save</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  </div>
+  <% } else { %>
+    <p class="muted">No records have been created in this workspace yet.</p>
+  <% } %>
+</section>
+</main>
+</body>
+</html>

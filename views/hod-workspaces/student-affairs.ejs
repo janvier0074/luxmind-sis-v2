@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Affairs | LuxMind</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg:#f3f6fb; --surface:#fff; --text:#172033; --muted:#68758b;
+      --line:#e3e9f2; --primary:#3457d5; --soft:#edf1ff;
+      --green:#16845b; --amber:#a96508; --red:#bd3e48;
+      --shadow:0 8px 26px rgba(27,45,80,.07);
+    }
+    [data-theme="dark"] {
+      --bg:#101827; --surface:#192538; --text:#e9eef8; --muted:#aab7ca;
+      --line:#2b3b52; --primary:#8da5ff; --soft:#25345a;
+      --green:#54c99a; --amber:#f0bb68; --red:#ff8991;
+      --shadow:0 8px 26px rgba(0,0,0,.18);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,Arial,sans-serif}
+    .wrap{max-width:1500px;margin:auto;padding:24px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+    h1{font-size:26px;margin:0 0 4px}
+    h2{font-size:17px;margin:0}
+    h3{font-size:14px;margin:0 0 12px}
+    p{margin:0;color:var(--muted)}
+    a{color:var(--primary);text-decoration:none}
+    button,.btn{border:0;border-radius:9px;background:var(--primary);color:white;padding:10px 14px;font-weight:650;cursor:pointer;text-decoration:none;display:inline-block}
+    .btn.secondary,button.secondary{background:var(--soft);color:var(--text)}
+    .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0}
+    .stat,.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+    .stat{padding:16px}.stat strong{display:block;font-size:25px;margin-top:5px}
+    .stat span{color:var(--muted);font-size:12px}
+    .layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,.8fr);gap:16px;align-items:start}
+    .panel{padding:18px;margin-bottom:16px;min-width:0}
+    .panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    .filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:9px;margin-bottom:14px}
+    input,select,textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);padding:10px;font:inherit}
+    textarea{min-height:90px;resize:vertical}
+    label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin:10px 0 5px}
+    .table-wrap{overflow-x:auto}
+    table{border-collapse:collapse;width:100%;min-width:760px}
+    th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}
+    th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+    td small{display:block;color:var(--muted)}
+    .pill{display:inline-block;padding:3px 8px;border-radius:30px;background:var(--soft);font-size:11px;font-weight:700}
+    .good{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
+    .metric{font-weight:750}.empty{padding:22px;text-align:center;color:var(--muted)}
+    .case{padding:12px 0;border-bottom:1px solid var(--line)}
+    .case:last-child{border:0}.case strong{display:block}.case small{color:var(--muted)}
+    .muted{color:var(--muted)}
+    .notice{background:var(--soft);border-radius:10px;padding:11px;margin-bottom:12px;color:var(--text)}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    @media(max-width:1000px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:650px){.wrap{padding:13px}.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.filters button{grid-column:1/-1}.panel{padding:13px}.top h1{font-size:22px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="muted"><a href="/sis/department-head">Department Head Dashboard</a> / Management Workspaces</div>
+      <h1>Student Affairs</h1>
+      <p>Departmental student directory, academic monitoring, attendance and case follow-up.</p>
+    </div>
+    <div class="actions">
+      <a class="btn secondary" href="/sis/department-head/management">Back to Management Workspaces</a>
+      <button class="secondary" type="button" onclick="toggleTheme()">Toggle theme</button>
+    </div>
+  </header>
+
+  <% if (filters.q || filters.semester || filters.status) { %>
+    <div class="notice">Filtered directory results. Clear filters to see the full departmental directory.</div>
+  <% } %>
+  <% if (typeof query !== 'undefined' && query.case === 'created') { %>
+    <div class="notice">Student case recorded successfully.</div>
+  <% } %>
+
+  <section class="stats">
+    <div class="stat"><span>Students in results</span><strong><%= summary.total %></strong></div>
+    <div class="stat"><span>Active students</span><strong><%= summary.active %></strong></div>
+    <div class="stat"><span>International</span><strong><%= summary.international %></strong></div>
+    <div class="stat"><span>Attendance below 75%</span><strong class="<%= summary.attendanceConcern ? 'warn' : 'good' %>"><%= summary.attendanceConcern %></strong></div>
+    <div class="stat"><span>Repeat / failed course flags</span><strong class="<%= summary.academicConcern ? 'warn' : 'good' %>"><%= summary.academicConcern %></strong></div>
+  </section>
+
+  <div class="layout">
+    <main>
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2>Student directory</h2><p>Only students assigned to your department are shown.</p></div>
+          <span class="pill"><%= students.length %> records</span>
+        </div>
+        <form class="filters" method="GET" action="/sis/department-head/management/students">
+          <input name="q" value="<%= filters.q %>" placeholder="Search name, username, email or admission number">
+          <select name="semester">
+            <option value="">All semesters</option>
+            <% for (let n=1;n<=12;n++) { %>
+              <option value="<%= n %>" <%= filters.semester === String(n) ? 'selected' : '' %>>Semester <%= n %></option>
+            <% } %>
+          </select>
+          <select name="status">
+            <option value="">All statuses</option>
+            <% ['active','pending','suspended','withdrawn','graduated'].forEach(s => { %>
+              <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase()+s.slice(1) %></option>
+            <% }) %>
+          </select>
+          <button type="submit">Apply filters</button>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Student</th><th>Admission no.</th><th>Semester</th>
+              <th>Courses</th><th>Published grade points avg.</th><th>Attendance</th><th>Monitoring</th>
+            </tr></thead>
+            <tbody>
+            <% if (!students.length) { %>
+              <tr><td colspan="7" class="empty">No students match these filters in your department.</td></tr>
+            <% } %>
+            <% students.forEach(s => { 
+              const attendance = s.attendance_pct === null ? null : Number(s.attendance_pct);
+              const concern = (attendance !== null && attendance < 75) || Number(s.repeat_or_failed) > 0;
+            %>
+              <tr>
+                <td><strong><%= s.full_name || s.username %></strong><small><%= s.username %> · <%= s.email || 'No email recorded' %></small></td>
+                <td><%= s.admission_number || '—' %></td>
+                <td><%= s.current_semester ? 'Semester ' + s.current_semester : (s.class_level || '—') %></td>
+                <td><span class="metric"><%= s.active_courses %></span><small><%= s.repeat_or_failed %> repeat/failed flags</small></td>
+                <td><%= s.average_grade_points === null ? '—' : s.average_grade_points %><small><%= s.published_grade_count %> published grades</small></td>
+                <td>
+                  <% if (attendance === null) { %>—<% } else { %>
+                    <span class="metric <%= attendance < 75 ? 'bad' : 'good' %>"><%= attendance.toFixed(1) %>%</span>
+                    <small><%= s.present_count %> present · <%= s.absent_count %> absent · <%= s.late_count %> late</small>
+                  <% } %>
+                </td>
+                <td><span class="pill <%= concern ? 'warn' : 'good' %>"><%= concern ? 'Review' : 'No flag' %></span></td>
+              </tr>
+            <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted" style="margin-top:12px;font-size:12px">
+          Grade points shown are the average of published grade records, not an official CGPA calculation.
+          Attendance concerns use a 75% monitoring threshold and are not a disciplinary finding.
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Course withdrawal requests</h2><p>Existing SIS withdrawal workflow records for departmental students.</p></div>
+          <a class="btn secondary" href="/sis/hod/withdrawals">Open HOD withdrawal reviews</a>
+        </div>
+        <% if (!withdrawals.length) { %><div class="empty">No withdrawal requests found for the students currently listed.</div><% } %>
+        <% withdrawals.forEach(w => { %>
+          <div class="case">
+            <strong><%= w.full_name || w.username %> · <%= w.course_code || w.course_title || 'Course' %></strong>
+            <small>Request #<%= w.id %> · <%= w.status || 'Status unavailable' %> · <%= w.requested_at ? new Date(w.requested_at).toLocaleDateString() : 'Date unavailable' %></small>
+            <div style="margin-top:5px"><%= w.reason || 'No reason supplied' %></div>
+            <% if (w.hod_decision) { %><small>HOD decision: <%= w.hod_decision %></small><% } %>
+          </div>
+        <% }) %>
+      </section>
+    </main>
+
+    <aside>
+      <section class="panel">
+        <h2>Record student case / referral</h2>
+        <p>Creates an HOD follow-up record. It does not alter grades, registration or student identity.</p>
+        <form method="POST" action="/sis/department-head/management/students/cases">
+          <% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
+          <label for="student_id">Student</label>
+          <select id="student_id" name="student_id" required>
+            <option value="">Select a departmental student</option>
+            <% students.forEach(s => { %>
+              <option value="<%= s.student_id %>"><%= s.full_name || s.username %> — <%= s.admission_number || s.username %></option>
+            <% }) %>
+          </select>
+          <label for="case_type">Category</label>
+          <select id="case_type" name="case_type" required>
+            <option value="academic">Academic support</option>
+            <option value="attendance">Attendance follow-up</option>
+            <option value="wellbeing">Student wellbeing referral</option>
+            <option value="conduct">Conduct concern</option>
+            <option value="financial">Financial support referral</option>
+            <option value="other">Other</option>
+          </select>
+          <label for="subject">Subject</label>
+          <input id="subject" name="subject" maxlength="180" required placeholder="Short case title">
+          <label for="details">Case notes</label>
+          <textarea id="details" name="details" required placeholder="Record the concern, action taken or referral required. Avoid unnecessary sensitive personal information."></textarea>
+          <label for="priority">Priority</label>
+          <select id="priority" name="priority">
+            <option value="normal">Normal</option><option value="low">Low</option>
+            <option value="high">High</option><option value="urgent">Urgent</option>
+          </select>
+          <button type="submit" style="width:100%;margin-top:14px">Record case</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><div><h2>Recent HOD cases</h2><p>Department-scoped follow-up records.</p></div></div>
+        <% if (!cases.length) { %><div class="empty">No cases have been recorded yet.</div><% } %>
+        <% cases.forEach(c => { %>
+          <div class="case">
+            <strong><%= c.subject %></strong>
+            <small><%= c.full_name || c.username %> · <%= c.case_type %></small>
+            <div style="margin:5px 0"><%= c.details %></div>
+            <small>Priority: <%= c.priority %> · Status: <%= c.status %> · <%= new Date(c.created_at).toLocaleDateString() %></small>
+          </div>
+        <% }) %>
+      </section>
+    </aside>
+  </div>
+</div>
+<script>
+  function toggleTheme() {
+    const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    try { localStorage.setItem('luxmind-theme', dark ? 'dark' : 'light'); } catch(e) {}
+  }
+  try {
+    const saved = localStorage.getItem('luxmind-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+    else if (window.matchMedia('(prefers-color-scheme: dark)').matches)
+      document.documentElement.setAttribute('data-theme', 'dark');
+  } catch(e) {}
+</script>
+</body>
+</html>

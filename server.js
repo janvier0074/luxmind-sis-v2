@@ -3542,6 +3542,12 @@ function hodGovernanceContext(req) {
   };
 }
 
+// Dedicated Student Affairs workspace — register before the legacy :module route.
+app.use(
+  '/sis/department-head/management',
+  require('./routes/hod-student-affairs')({ pool, requireRole })
+);
+
 app.get('/sis/department-head/management/:module', requireRole('department_head'), async (req, res) => {
   try {
     const moduleKey = req.params.module;

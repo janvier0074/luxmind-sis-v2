@@ -769,6 +769,114 @@ html, body {
     }
 }
 
+
+/* ===== DIRECT VIEWPORT SCROLL FIX 2026 ===== */
+
+/* Stop the document itself from competing with the workspace */
+html, body {
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+}
+
+.app {
+    width: 100% !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+/* Sidebar is its own independent scrolling viewport */
+.portal-layout > #portalSidebar {
+    position: fixed !important;
+    z-index: 70 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: var(--sidebar) !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    background: #172554 !important;
+    color: #ffffff !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Remove parent constraints from the actual scrolling element */
+.right-panel {
+    display: contents !important;
+}
+
+/* This element itself now owns the complete right-side viewport */
+#rightContentScroll {
+    position: fixed !important;
+    z-index: 1 !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: var(--sidebar) !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: scroll !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-gutter: stable;
+}
+
+#rightContentScroll > main {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+}
+
+/* Sidebar contrast */
+#portalSidebar .nav-link {
+    color: #ffffff !important;
+    background: transparent !important;
+}
+
+#portalSidebar .nav-link:hover,
+#portalSidebar .nav-link.active {
+    background: #263b70 !important;
+}
+
+#portalSidebar .nav-group-title,
+#portalSidebar .sidebar-heading,
+#portalSidebar .sidebar-heading strong,
+#portalSidebar .sidebar-heading span,
+#portalSidebar .university-name {
+    color: #ffffff !important;
+}
+
+/* Mobile: preserve slide-out hamburger navigation */
+@media (max-width: 820px) {
+    .portal-layout {
+        display: block !important;
+    }
+
+    .portal-layout > #portalSidebar {
+        width: min(310px, 86vw) !important;
+        transform: translateX(-105%);
+    }
+
+    body.sidebar-open .portal-layout > #portalSidebar {
+        transform: translateX(0);
+    }
+
+    #rightContentScroll {
+        left: 0 !important;
+    }
+}
+
 </style>
 </head>
 <body>

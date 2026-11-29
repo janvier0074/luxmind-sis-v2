@@ -12,7 +12,10 @@ if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
 }
 const express = require('express');
 const path = require('path');
+const crypto = require('crypto');
+const { rateLimit } = require('express-rate-limit');
 const { Pool } = require('pg');
+const institutionalAuthorization = require('./lib/institutional-authorization');
 const session = require('express-session');
 const flash = require('connect-flash');
 const { Resend } = require('resend');
@@ -57,8 +60,13 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static('public'));
 
-app.use(session({ 
-  secret: 'luxmind-secret', 
+const sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret || Buffer.byteLength(sessionSecret) < 64) {
+  throw new Error('SESSION_SECRET must be configured with at least 64 bytes.');
+}
+
+app.use(session({
+  secret: sessionSecret,
   resave: false, 
   saveUninitialized: false,
   cookie: { secure: true, sameSite: 'lax', httpOnly: true }
@@ -94,8 +102,14 @@ app.use(async (req, res, next) => {
   res.locals.unreadNotifications = 0;
   if (req.session.user) {
     try {
-      const notifRes = await pool.query(`SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND is_read = false`, [req.session.user.id]);
-      res.locals.unreadNotifications = parseInt(notifRes.rows[0].count) || 0;
+      const notifRes = await pool.query(`
+        SELECT
+          (SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND is_read = 0)
+          +
+          (SELECT COUNT(*) FROM messages WHERE receiver_id = $1 AND is_read = 0)
+          AS count
+      `, [req.session.user.id]);
+      res.locals.unreadNotifications = parseInt(notifRes.rows[0].count, 10) || 0;
     } catch (e) { res.locals.unreadNotifications = 0; }
   }
 
@@ -218,29 +232,91 @@ app.get('/apply/success/:id', async (req, res) => {
 // --- AUTHENTICATION ---
 // ============================================
 
+
+// Server-generated, session-bound login CAPTCHA.
+const createLoginCaptcha = () => {
+  const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let answer = '';
+  for (let i = 0; i < 6; i++) {
+    answer += characters[crypto.randomInt(0, characters.length)];
+  }
+  return { answer, question: answer };
+};
+
+const loginRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (req, res) => {
+    return res.status(429).send(
+      'Too many login attempts. Please wait 15 minutes before trying again.'
+    );
+  }
+});
+
 app.get('/login', (req, res) => {
   if (req.session.user) {
-    return res.send(
-      "<h1>LOGIN SUCCESSFUL! The database is connected.</h1>" +
-      "<a href='/sis/my'>Go to Dashboard</a>"
+    return res.redirect('/sis/my');
+  }
+
+  const captcha = createLoginCaptcha();
+  req.session.loginCaptchaAnswer = captcha.answer;
+
+  res.render('login', {
+    error: res.locals.flash.error,
+    csrfToken: getSessionCsrfToken(req),
+    captchaQuestion: captcha.question
+  });
+});
+
+app.post('/login', loginRateLimiter, async (req, res) => {
+  const { username, password, captchaAnswer, _csrf } = req.body;
+
+  // Validate CSRF before processing credentials.
+  if (!isValidSessionCsrfToken(req, _csrf)) {
+    return res.status(403).send('Invalid or expired security token. Reload the login page.');
+  }
+
+  // CAPTCHA is generated and stored by the server, not trusted from the browser.
+  const expectedCaptcha = req.session.loginCaptchaAnswer;
+  delete req.session.loginCaptchaAnswer;
+
+  const suppliedCaptcha = typeof captchaAnswer === 'string'
+    ? captchaAnswer.trim().toUpperCase()
+    : '';
+
+  let captchaValid = false;
+  if (
+    typeof expectedCaptcha === 'string' &&
+    /^[A-Z2-9]{6}$/.test(expectedCaptcha) &&
+    /^[A-Z2-9]{6}$/.test(suppliedCaptcha)
+  ) {
+    captchaValid = crypto.timingSafeEqual(
+      Buffer.from(expectedCaptcha, 'utf8'),
+      Buffer.from(suppliedCaptcha, 'utf8')
     );
   }
 
-  res.render('login', { error: res.locals.flash.error });
-});
-
-app.post('/login', async (req, res) => {
-  const { username, password } = req.body;
+  if (!captchaValid) {
+    req.flash('error', 'Security verification failed. Please try again.');
+    return res.redirect('/login');
+  }
 
   try {
-    // 1. Find account in the SIS database
+    if (typeof username !== 'string' || typeof password !== 'string' ||
+        !username.trim() || !password) {
+      req.flash('error', 'Invalid credentials');
+      return res.redirect('/login');
+    }
+
     const result = await pool.query(`
       SELECT u.*
       FROM users u
       LEFT JOIN student_profiles sp ON sp.user_id = u.id
       WHERE (u.username = $1 OR sp.admission_number = $1)
       LIMIT 1
-    `, [username]);
+    `, [username.trim()]);
 
     if (result.rows.length === 0) {
       req.flash('error', 'Invalid credentials');
@@ -249,9 +325,8 @@ app.post('/login', async (req, res) => {
 
     const user = result.rows[0];
 
-    // 2. Verify the bcrypt password hash
     const passwordMatches = await bcrypt.compare(
-      password || '',
+      password,
       user.password || ''
     );
 
@@ -260,10 +335,18 @@ app.post('/login', async (req, res) => {
       return res.redirect('/login');
     }
 
-    // 3. Login successful
-    req.session.user = user;
+    // Never allow an inactive or not-yet-activated account into a portal.
+    if (Number(user.is_active) !== 1) {
+      req.flash('error', 'This account is not active. Complete account activation or contact the Registrar.');
+      return res.redirect('/login');
+    }
 
-    // 4. Check if this user is a Dean of any faculty
+    if (user.must_change_password === true) {
+      req.flash('error', 'Your account requires a password update before portal access. Contact the Registrar.');
+      return res.redirect('/login');
+    }
+
+    // Preserve the existing Dean faculty lookup.
     let deanFaculty = null;
 
     try {
@@ -277,49 +360,66 @@ app.post('/login', async (req, res) => {
 
       if (deanCheck.rows.length > 0) {
         deanFaculty = deanCheck.rows[0];
-        req.session.user.dean_faculty = deanFaculty;
       }
     } catch (e) {
-      // Faculty table may not exist yet
       console.log('Dean faculty check skipped:', e.message);
     }
 
-    // 5. Redirect according to user role
-    if (user.role === 'intl_officer')
-      return res.redirect('/sis/intl');
+    if (deanFaculty) {
+      user.dean_faculty = deanFaculty;
+    }
 
-    if (user.role === 'finance_staff')
-      return res.redirect('/sis/finance');
+    // Regenerate the session ID to prevent session fixation.
+    req.session.regenerate((sessionError) => {
+      if (sessionError) {
+        console.error('SIS SESSION REGENERATION ERROR:', sessionError);
+        return res.status(500).send('Login error. Please try again.');
+      }
 
-    if (user.role === 'it_staff')
-      return res.redirect('/sis/it');
+      req.session.user = user;
 
-    if (user.role === 'admin')
-      return res.redirect('/sis/admin');
+      req.session.save((saveError) => {
+        if (saveError) {
+          console.error('SIS SESSION SAVE ERROR:', saveError);
+          return res.status(500).send('Login error. Please try again.');
+        }
 
-    if (user.role === 'dean' || deanFaculty)
-      return res.redirect('/sis/dean');
+        if (user.role === 'intl_officer')
+          return res.redirect('/sis/intl');
 
-    if (user.role === 'department_head')
-      return res.redirect('/sis/department-head');
+        if (user.role === 'finance_staff')
+          return res.redirect('/sis/finance');
 
-    if (user.role === 'advisor')
-      return res.redirect('/sis/advisor');
+        if (user.role === 'it_staff')
+          return res.redirect('/sis/it');
 
-    if (user.role === 'rectorate')
-      return res.redirect('/sis/rectorate');
+        if (user.role === 'admin')
+          return res.redirect('/sis/admin');
 
-    if (user.role === 'teacher')
-      return res.redirect('/sis/faculty');
+        if (user.role === 'dean' || deanFaculty)
+          return res.redirect('/sis/dean');
 
-    return res.redirect('/sis/my');
+        if (user.role === 'department_head')
+          return res.redirect('/sis/department-head');
+
+        if (user.role === 'advisor')
+          return res.redirect('/sis/advisor');
+
+        if (user.role === 'rectorate')
+          return res.redirect('/sis/rectorate-portal');
+
+        if (user.role === 'teacher')
+          return res.redirect('/sis/faculty');
+
+        return res.redirect('/sis/my');
+      });
+    });
 
   } catch (err) {
     console.error('SIS LOGIN ERROR:', err);
     res.status(500).send('Login error. Please try again.');
   }
 });
-
 
 app.get('/logout', (req, res) => {
   req.session.destroy();
@@ -328,6 +428,30 @@ app.get('/logout', (req, res) => {
 const requireLogin = (req, res, next) => {
   if (!req.session.user) return res.redirect('/login');
   next();
+};
+
+// ============================================
+ // --- SESSION-BOUND CSRF PROTECTION ---
+ // ============================================
+const getSessionCsrfToken = (req) => {
+  if (!req.session.csrfToken) {
+    req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+  }
+  return req.session.csrfToken;
+};
+
+const isValidSessionCsrfToken = (req, suppliedToken) => {
+  const expectedToken = req.session && req.session.csrfToken;
+  if (typeof expectedToken !== 'string' ||
+      typeof suppliedToken !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(expectedToken) ||
+      !/^[a-f0-9]{64}$/.test(suppliedToken)) {
+    return false;
+  }
+  const expected = Buffer.from(expectedToken, 'hex');
+  const supplied = Buffer.from(suppliedToken, 'hex');
+  return expected.length === supplied.length &&
+    crypto.timingSafeEqual(expected, supplied);
 };
 
 // ============================================
@@ -398,52 +522,132 @@ const requireIntlTeam = (allowedTeams) => {
 
 
 // ============================================
+// ============================================
 // --- NOTIFICATIONS API ---
+// Includes ordinary notifications and unread incoming messages.
 // ============================================
 app.get('/api/notifications', requireLogin, async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT id, title, body, link, is_read, created_at
-      FROM notifications
-      WHERE user_id = $1
-      ORDER BY created_at DESC
-      LIMIT 10
-    `, [req.session.user.id]);
-    
-    const unreadCount = result.rows.filter(n => !n.is_read).length;
-    
+    const userId = req.session.user.id;
+    const messageLink = req.session.user.role === 'student'
+      ? '/sis/my/messages'
+      : '/sis/faculty/messages';
+
+    const [notifResult, messageResult, countResult] = await Promise.all([
+      pool.query(`
+        SELECT id, title, body, link, is_read, created_at
+        FROM notifications
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 10
+      `, [userId]),
+
+      pool.query(`
+        SELECT
+          m.id,
+          u.full_name AS sender_name,
+          m.subject,
+          m.body,
+          m.created_at
+        FROM messages m
+        JOIN users u ON u.id = m.sender_id
+        WHERE m.receiver_id = $1
+          AND m.is_read = 0
+        ORDER BY m.created_at DESC, m.id DESC
+        LIMIT 10
+      `, [userId]),
+
+      pool.query(`
+        SELECT
+          (SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND is_read = 0)
+          +
+          (SELECT COUNT(*) FROM messages WHERE receiver_id = $1 AND is_read = 0)
+          AS count
+      `, [userId])
+    ]);
+
+    const messageNotifications = messageResult.rows.map(m => ({
+      id: `message-${m.id}`,
+      title: `New message from ${m.sender_name || 'User'}`,
+      body: `${m.subject ? m.subject + ': ' : ''}${m.body || ''}`.slice(0, 180),
+      link: messageLink,
+      is_read: 0,
+      created_at: m.created_at,
+      type: 'message'
+    }));
+
+    const notifications = [...notifResult.rows, ...messageNotifications]
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .slice(0, 10);
+
     res.json({
-      notifications: result.rows,
-      unreadCount: unreadCount
+      notifications,
+      unreadCount: Number(countResult.rows[0].count) || 0
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('Notifications API error:', err);
+    res.status(500).json({ error: 'Unable to load notifications' });
   }
 });
 
 app.post('/api/notifications/:id/read', requireLogin, async (req, res) => {
   try {
-    await pool.query(`
-      UPDATE notifications 
-      SET is_read = true 
-      WHERE id = $1 AND user_id = $2
-    `, [req.params.id, req.session.user.id]);
+    const userId = req.session.user.id;
+    const notificationId = String(req.params.id);
+
+    if (notificationId.startsWith('message-')) {
+      const messageId = Number(notificationId.slice(8));
+
+      if (!Number.isSafeInteger(messageId) || messageId <= 0) {
+        return res.status(400).json({ error: 'Invalid message notification ID' });
+      }
+
+      await pool.query(`
+        UPDATE messages
+        SET is_read = 1
+        WHERE id = $1 AND receiver_id = $2
+      `, [messageId, userId]);
+    } else {
+      const numericId = Number(notificationId);
+
+      if (!Number.isSafeInteger(numericId) || numericId <= 0) {
+        return res.status(400).json({ error: 'Invalid notification ID' });
+      }
+
+      await pool.query(`
+        UPDATE notifications
+        SET is_read = 1
+        WHERE id = $1 AND user_id = $2
+      `, [numericId, userId]);
+    }
+
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Unable to mark notification as read' });
   }
 });
 
 app.post('/api/notifications/read-all', requireLogin, async (req, res) => {
   try {
-    await pool.query(`
-      UPDATE notifications SET is_read = true WHERE user_id = $1
-    `, [req.session.user.id]);
+    const userId = req.session.user.id;
+
+    await Promise.all([
+      pool.query(
+        'UPDATE notifications SET is_read = 1 WHERE user_id = $1',
+        [userId]
+      ),
+      pool.query(
+        'UPDATE messages SET is_read = 1 WHERE receiver_id = $1',
+        [userId]
+      )
+    ]);
+
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Unable to mark all notifications as read' });
   }
 });
+
 app.get('/', (req, res) => res.redirect('/login'));
 
 // ============================================
@@ -1755,6 +1959,49 @@ app.get('/sis/my/documents/view/:id', requireRole('student'), async (req, res) =
 });
 
 // ============================================
+
+// ============================================
+// --- STUDENT: COURSE ANNOUNCEMENTS ---
+// ============================================
+
+app.get('/sis/my/announcements', requireRole('student'), async (req, res) => {
+  try {
+    await pool.query(`
+      UPDATE users
+      SET last_announcements_view_at = NOW()
+      WHERE id = $1
+    `, [req.session.user.id]);
+
+    const announcementsRes = await pool.query(`
+      SELECT
+        ca.id,
+        ca.title,
+        ca.message,
+        ca.created_at,
+        c.code AS course_code,
+        c.title AS course_title,
+        u.full_name AS teacher_name
+      FROM course_announcements ca
+      JOIN course_sections s ON s.id = ca.section_id
+      JOIN courses c ON c.id = s.course_id
+      JOIN enrollments e
+        ON e.section_id = s.id
+       AND e.user_id = $1
+       AND e.status = 'enrolled'
+      LEFT JOIN users u ON u.id = ca.teacher_id
+      ORDER BY ca.created_at DESC, ca.id DESC
+    `, [req.session.user.id]);
+
+    res.render('student-announcements', {
+      user: req.session.user,
+      announcements: announcementsRes.rows
+    });
+  } catch (err) {
+    console.error('Student Announcements Error:', err);
+    res.status(500).send('Unable to load announcements.');
+  }
+});
+
 // --- STUDENT FINANCE & SCHOLARSHIP ENGINE ---
 // ============================================
 app.get('/sis/my/finance', requireRole('student'), async (req, res) => {
@@ -3158,6 +3405,102 @@ app.get('/sis/dean/faculty-staff', requireRole('dean'), async (req, res) => {
 
 
 // ============================================
+
+// --- DEPARTMENT MANAGEMENT & GOVERNANCE ---
+async function ensureHodManagementTasksTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hod_department_tasks (
+      id BIGSERIAL PRIMARY KEY,
+      department_id TEXT NOT NULL,
+      title VARCHAR(200) NOT NULL,
+      description TEXT,
+      assigned_to VARCHAR(200),
+      due_date DATE,
+      status VARCHAR(30) NOT NULL DEFAULT 'pending',
+      created_by TEXT NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+function hodDepartmentContext(req) {
+  const u = req.session.user || {};
+  return {
+    departmentId: u.department_id || u.departmentId,
+    departmentName: u.department_name || u.departmentName || 'Assigned Department',
+    userId: u.id || u.user_id || u.userId
+  };
+}
+
+app.get('/sis/department-head/management', requireRole('department_head'), async (req, res) => {
+  try {
+    await ensureHodManagementTasksTable();
+
+    const context = hodDepartmentContext(req);
+    if (!context.departmentId || !context.userId) {
+      return res.status(403).send('Your department assignment is not available in your session. Please sign in again or contact the administrator.');
+    }
+
+    const tasks = await pool.query(
+      `SELECT id, title, description, assigned_to, due_date, status, created_at
+       FROM hod_department_tasks
+       WHERE department_id = $1
+       ORDER BY created_at DESC`,
+      [String(context.departmentId)]
+    );
+
+    res.render('department-management-governance', {
+      departmentName: context.departmentName,
+      tasks: tasks.rows,
+      user: req.session.user
+    });
+  } catch (error) {
+    console.error('Department management page error:', error);
+    res.status(500).send('Unable to load Department Management & Governance.');
+  }
+});
+
+app.post('/sis/department-head/management/tasks', requireRole('department_head'), async (req, res) => {
+  try {
+    await ensureHodManagementTasksTable();
+
+    const context = hodDepartmentContext(req);
+    if (!context.departmentId || !context.userId) {
+      return res.status(403).send('Your department assignment is not available. Please sign in again.');
+    }
+
+    const title = String(req.body.title || '').trim();
+    const description = String(req.body.description || '').trim();
+    const assignedTo = String(req.body.assigned_to || '').trim();
+    const dueDate = String(req.body.due_date || '').trim();
+
+    if (!title || title.length > 200) {
+      return res.status(400).send('A task title is required and must be no more than 200 characters.');
+    }
+
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? dueDate : null;
+
+    await pool.query(
+      `INSERT INTO hod_department_tasks
+       (department_id, title, description, assigned_to, due_date, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        String(context.departmentId),
+        title,
+        description || null,
+        assignedTo || null,
+        validDate,
+        String(context.userId)
+      ]
+    );
+
+    return res.redirect('/sis/department-head/management');
+  } catch (error) {
+    console.error('Department task creation error:', error);
+    res.status(500).send('Unable to save the departmental task.');
+  }
+});
+
 // --- DEPARTMENT HEAD PORTAL ---
 // ============================================
 app.get('/sis/department-head', requireRole('department_head'), async (req, res) => {
@@ -3286,6 +3629,101 @@ app.get('/sis/faculty', requireRole('teacher', 'advisor'), async (req, res) => {
 // ============================================
 
 // ============================================
+
+// ============================================
+// --- FACULTY: COURSE ANNOUNCEMENTS ---
+// ============================================
+
+app.get('/sis/faculty/announcements', requireRole('teacher', 'advisor'), async (req, res) => {
+  try {
+    const announcementsRes = await pool.query(`
+      SELECT
+        ca.id,
+        ca.title,
+        ca.message,
+        ca.created_at,
+        c.code,
+        c.title AS course_title,
+        s.group_name
+      FROM course_announcements ca
+      JOIN course_sections s ON s.id = ca.section_id
+      JOIN courses c ON c.id = s.course_id
+      WHERE ca.teacher_id = $1
+        AND s.teacher_id = $1
+      ORDER BY ca.created_at DESC, ca.id DESC
+    `, [req.session.user.id]);
+
+    res.render('faculty-announcements', {
+      user: req.session.user,
+      announcements: announcementsRes.rows
+    });
+  } catch (err) {
+    console.error('Faculty Announcements Error:', err);
+    res.status(500).send('Unable to load announcements.');
+  }
+});
+
+app.get('/sis/faculty/announcements/new', requireRole('teacher', 'advisor'), async (req, res) => {
+  try {
+    const coursesRes = await pool.query(`
+      SELECT
+        s.id AS section_id,
+        c.code,
+        c.title,
+        s.group_name
+      FROM course_sections s
+      JOIN courses c ON c.id = s.course_id
+      WHERE s.teacher_id = $1
+      ORDER BY c.code, s.group_name
+    `, [req.session.user.id]);
+
+    res.render('faculty-announcement-new', {
+      user: req.session.user,
+      courses: coursesRes.rows
+    });
+  } catch (err) {
+    console.error('New Announcement Form Error:', err);
+    res.status(500).send('Unable to load the announcement form.');
+  }
+});
+
+app.post('/sis/faculty/announcements/new', requireRole('teacher', 'advisor'), async (req, res) => {
+  try {
+    const sectionId = Number(req.body.section_id);
+    const title = String(req.body.title || '').trim();
+    const message = String(req.body.message || '').trim();
+
+    if (!Number.isSafeInteger(sectionId) || sectionId <= 0 ||
+        !title || title.length > 150 ||
+        !message || message.length > 10000) {
+      req.flash('error', 'Please provide a valid course, title and message. Title limit: 150 characters; message limit: 10,000 characters.');
+      return res.redirect('/sis/faculty/announcements');
+    }
+
+    const result = await pool.query(`
+      INSERT INTO course_announcements
+        (teacher_id, section_id, title, message)
+      SELECT $1, s.id, $2, $3
+      FROM course_sections s
+      WHERE s.id = $4
+        AND s.teacher_id = $1
+      RETURNING id
+    `, [req.session.user.id, title, message, sectionId]);
+
+    if (result.rowCount === 0) {
+      req.flash('error', 'The selected course section is not assigned to your account.');
+      return res.redirect('/sis/faculty/announcements');
+    }
+
+    req.flash('success', 'Announcement published successfully.');
+    return res.redirect('/sis/faculty/announcements');
+  } catch (err) {
+    console.error('Publish Announcement Error:', err);
+    req.flash('error', 'Unable to publish the announcement. Please try again.');
+    return res.redirect('/sis/faculty/announcements');
+  }
+});
+
 // TEACHER: ATTENDANCE COURSE SELECTION PAGE
 // ============================================
 app.get('/sis/faculty/attendance', requireRole('teacher', 'advisor'), async (req, res) => {
@@ -3323,194 +3761,398 @@ app.get('/sis/faculty/attendance', requireRole('teacher', 'advisor'), async (req
   }
 });
 
-// TEACHER: ATTENDANCE ROSTER
+
+// ============================================
+// LUXMIND HOURLY ATTENDANCE
 // ============================================
 
+const QRCode = require('qrcode');
+
+
+function attendanceTokenHash(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+// TEACHER: ATTENDANCE ROSTER + SHORT-LIVED QR SESSIONS
 app.get(
   '/sis/faculty/attendance/:section_id',
   requireRole('teacher', 'advisor'),
   async (req, res) => {
     try {
+      const sectionId = Number(req.params.section_id);
+      if (!Number.isInteger(sectionId) || sectionId <= 0) {
+        return res.status(400).send('Invalid section.');
+      }
+
       const coursesRes = await pool.query(
-        `SELECT
-           s.id AS section_id,
-           c.code,
-           c.title,
-           s.group_name,
-           s.day_of_week,
-           s.start_time
+        `SELECT s.id AS section_id, c.code, c.title, s.group_name,
+                s.day_of_week, s.start_time
          FROM course_sections s
          JOIN courses c ON c.id = s.course_id
-         WHERE s.teacher_id = $1`,
+         WHERE s.teacher_id = $1
+         ORDER BY c.code, s.group_name`,
         [req.session.user.id]
       );
 
       const sectionRes = await pool.query(
-        `SELECT
-           s.id,
-           c.code,
-           c.title,
-           s.group_name
+        `SELECT s.id, c.code, c.title, s.group_name
          FROM course_sections s
          JOIN courses c ON c.id = s.course_id
-         WHERE s.id = $1
-           AND s.teacher_id = $2`,
-        [req.params.section_id, req.session.user.id]
+         WHERE s.id = $1 AND s.teacher_id = $2`,
+        [sectionId, req.session.user.id]
       );
 
       if (!sectionRes.rows.length) {
         return res.redirect('/sis/faculty/attendance');
       }
 
-      // Only currently active students appear in the roster.
+      const dateRes = await pool.query(
+        `SELECT CURRENT_DATE::text AS today`
+      );
+      const today = dateRes.rows[0].today;
+
       const studentsRes = await pool.query(
         `SELECT
            u.id AS user_id,
            u.full_name,
            u.username,
-           a.status AS current_status
+           COALESCE(u.profile_picture_url, u.avatar_path) AS profile_photo,
+           COALESCE((
+             SELECT jsonb_object_agg(h.hour_number::text, h.status)
+             FROM sis_hourly_attendance h
+             WHERE h.section_id = e.section_id
+               AND h.student_id = u.id
+               AND h.attendance_date = CURRENT_DATE
+           ), '{}'::jsonb) AS attendance_by_hour
          FROM enrollments e
          JOIN users u ON u.id = e.user_id
-         LEFT JOIN attendance a
-           ON a.student_id = u.id
-          AND a.section_id = $1
-          AND a.date = CURRENT_DATE
          WHERE e.section_id = $1
-           AND COALESCE(e.status, '') <> 'withdrawn'
+           AND LOWER(COALESCE(e.status, 'enrolled')) = 'enrolled'
          ORDER BY u.full_name ASC`,
-        [req.params.section_id]
+        [sectionId]
       );
+
+      // Each QR session has its own random token and expires after five minutes.
+      const publicBaseUrl = (
+        process.env.PUBLIC_APP_URL || 'https://74.152.51.127'
+      ).replace(/\/+$/, '');
+
+      const qrCodes = {};
+      const qrExpirySeconds = 100;
+
+      for (const hour of [1, 2, 3, 4]) {
+        const token = crypto.randomBytes(32).toString('hex');
+        const tokenHash = attendanceTokenHash(token);
+
+        await pool.query(
+          `INSERT INTO sis_attendance_qr_sessions
+             (token_hash, section_id, attendance_date, hour_number,
+              expires_at, created_by)
+           VALUES ($1, $2, CURRENT_DATE, $3,
+                   NOW() + INTERVAL '100 seconds', $4)`,
+          [tokenHash, sectionId, hour, req.session.user.id]
+        );
+
+        const scanUrl = `${publicBaseUrl}/sis/my/attendance/scan?token=${token}`;
+        qrCodes[hour] = await QRCode.toDataURL(scanUrl, {
+          width: 250,
+          margin: 2,
+          errorCorrectionLevel: 'M'
+        });
+      }
 
       return res.render('faculty-attendance', {
         user: req.session.user,
         courses: coursesRes.rows,
         section: sectionRes.rows[0],
         students: studentsRes.rows,
-        today: new Date().toISOString().slice(0, 10),
-        hours: [1, 2, 3, 4]
+        today,
+        hours: [1, 2, 3, 4],
+        qrCodes,
+        qrExpirySeconds
       });
-
     } catch (err) {
-      console.error('Teacher attendance roster error:', err);
+      console.error('Teacher hourly attendance roster error:', err);
       return res.status(500).send('Unable to load attendance roster.');
     }
   }
 );
 
-
-// ============================================
-// TEACHER: SAVE ATTENDANCE
-// ============================================
-
+// TEACHER: SAVE MANUAL HOURLY ATTENDANCE
 app.post(
   '/sis/faculty/attendance/:section_id',
   requireRole('teacher', 'advisor'),
   async (req, res) => {
     const sectionId = Number(req.params.section_id);
-    const today = new Date().toISOString().slice(0, 10);
-
-    if (!Number.isInteger(sectionId) || sectionId <= 0) {
-      return res.status(400).send('Invalid section.');
-    }
-
     const client = await pool.connect();
 
     try {
+      if (!Number.isInteger(sectionId) || sectionId <= 0) {
+        return res.status(400).send('Invalid section.');
+      }
+
       await client.query('BEGIN');
 
-      // Confirm that this teacher owns the section.
-      const sectionCheck = await client.query(
-        `SELECT id
-         FROM course_sections
-         WHERE id = $1
-           AND teacher_id = $2
+      const owned = await client.query(
+        `SELECT id FROM course_sections
+         WHERE id = $1 AND teacher_id = $2
          FOR UPDATE`,
         [sectionId, req.session.user.id]
       );
 
-      if (!sectionCheck.rows.length) {
+      if (!owned.rows.length) {
         throw new Error('You are not authorized to manage this section.');
       }
 
-      const allowedStatuses = [
-        'Present',
-        'Absent',
-        'Late',
-        'Excused'
-      ];
+      const allowedStatuses = ['Present', 'Absent'];
 
-      for (const [key, value] of Object.entries(req.body)) {
-        const match = key.match(/^status_(\d+)$/);
-
+      for (const [key, value] of Object.entries(req.body || {})) {
+        const match = key.match(/^status_(\d+)_(\d+)$/);
         if (!match) continue;
 
         const studentId = Number(match[1]);
-        const status = String(value).trim();
+        const hour = Number(match[2]);
+        const status = String(value);
 
-        if (!Number.isInteger(studentId) || studentId <= 0) {
-          continue;
+        if (
+          !Number.isInteger(studentId) || studentId <= 0 ||
+          ![1, 2, 3, 4].includes(hour) ||
+          !allowedStatuses.includes(status)
+        ) {
+          throw new Error('Invalid hourly attendance entry.');
         }
 
-        if (!allowedStatuses.includes(status)) {
-          throw new Error('Invalid attendance status.');
-        }
-
-        // Confirm the student is still actively enrolled.
-        const activeStudent = await client.query(
-          `SELECT id
-           FROM enrollments
-           WHERE user_id = $1
-             AND section_id = $2
-             AND COALESCE(status, '') <> 'withdrawn'
-           LIMIT 1
-           FOR UPDATE`,
+        const enrolled = await client.query(
+          `SELECT 1 FROM enrollments
+           WHERE user_id = $1 AND section_id = $2
+             AND LOWER(COALESCE(status, 'enrolled')) = 'enrolled'
+           LIMIT 1`,
           [studentId, sectionId]
         );
 
-        // Skip students who have withdrawn or are not enrolled.
-        if (!activeStudent.rows.length) {
-          continue;
-        }
-
-        // Replace only today's attendance record.
-        await client.query(
-          `DELETE FROM attendance
-           WHERE student_id = $1
-             AND section_id = $2
-             AND date = $3`,
-          [studentId, sectionId, today]
-        );
+        if (!enrolled.rows.length) continue;
 
         await client.query(
-          `INSERT INTO attendance (
-             student_id,
-             section_id,
-             date,
-             status
-           )
-           VALUES ($1, $2, $3, $4)`,
-          [studentId, sectionId, today, status]
+          `INSERT INTO sis_hourly_attendance
+             (section_id, student_id, attendance_date, hour_number,
+              status, method, marked_by)
+           VALUES ($1, $2, CURRENT_DATE, $3, $4, 'manual', $5)
+           ON CONFLICT (section_id, student_id, attendance_date, hour_number)
+           DO UPDATE SET
+             status = EXCLUDED.status,
+             method = 'manual',
+             marked_by = EXCLUDED.marked_by,
+             updated_at = NOW()`,
+          [sectionId, studentId, hour, status, req.session.user.id]
         );
       }
 
       await client.query('COMMIT');
-
       return res.redirect('/sis/faculty/attendance/' + sectionId);
-
     } catch (err) {
       await client.query('ROLLBACK');
-
-      console.error('Teacher attendance save error:', err);
-
+      console.error('Teacher hourly attendance save error:', err);
       return res.status(400).send(
         err.message || 'Unable to save attendance.'
       );
-
     } finally {
       client.release();
     }
   }
 );
+
+
+// TEACHER: RENEW ONE HOURLY QR SESSION
+app.post(
+  '/sis/faculty/attendance/:section_id/qr/:hour',
+  requireRole('teacher', 'advisor'),
+  async (req, res) => {
+    try {
+      const sectionId = Number(req.params.section_id);
+      const hour = Number(req.params.hour);
+
+      if (
+        !Number.isInteger(sectionId) || sectionId <= 0 ||
+        ![1, 2, 3, 4].includes(hour)
+      ) {
+        return res.status(400).json({ error: 'Invalid section or hour.' });
+      }
+
+      const owned = await pool.query(
+        `SELECT 1 FROM course_sections
+         WHERE id = $1 AND teacher_id = $2`,
+        [sectionId, req.session.user.id]
+      );
+
+      if (!owned.rows.length) {
+        return res.status(403).json({ error: 'Not authorized.' });
+      }
+
+      const token = crypto.randomBytes(32).toString('hex');
+      const tokenHash = attendanceTokenHash(token);
+
+      await pool.query(
+        `INSERT INTO sis_attendance_qr_sessions
+           (token_hash, section_id, attendance_date, hour_number,
+            expires_at, created_by)
+         VALUES ($1, $2, CURRENT_DATE, $3,
+                 NOW() + INTERVAL '100 seconds', $4)`,
+        [tokenHash, sectionId, hour, req.session.user.id]
+      );
+
+      const baseUrl = (
+        process.env.PUBLIC_APP_URL || 'https://74.152.51.127'
+      ).replace(/\/+$/, '');
+
+      const qrCode = await QRCode.toDataURL(
+        `${baseUrl}/sis/my/attendance/scan?token=${token}`,
+        { width: 250, margin: 2, errorCorrectionLevel: 'M' }
+      );
+
+      return res.json({ qrCode, expiresInSeconds: 100 });
+    } catch (err) {
+      console.error('QR session renewal error:', err);
+      return res.status(500).json({ error: 'Unable to renew QR session.' });
+    }
+  }
+);
+
+// TEACHER: LIVE ATTENDANCE STATUS
+app.get(
+  '/sis/faculty/attendance/:section_id/status',
+  requireRole('teacher', 'advisor'),
+  async (req, res) => {
+    try {
+      const sectionId = Number(req.params.section_id);
+      const owned = await pool.query(
+        `SELECT 1 FROM course_sections
+         WHERE id = $1 AND teacher_id = $2`,
+        [sectionId, req.session.user.id]
+      );
+      if (!owned.rows.length) {
+        return res.status(403).json({ error: 'Not authorized.' });
+      }
+
+      const result = await pool.query(
+        `SELECT student_id, hour_number, status
+         FROM sis_hourly_attendance
+         WHERE section_id = $1 AND attendance_date = CURRENT_DATE`,
+        [sectionId]
+      );
+
+      const attendance = {};
+      for (const row of result.rows) {
+        attendance[`${row.student_id}_${row.hour_number}`] = row.status;
+      }
+      return res.json({ attendance });
+    } catch (err) {
+      console.error('Hourly attendance polling error:', err);
+      return res.status(500).json({ error: 'Unable to load attendance.' });
+    }
+  }
+);
+
+// STUDENT: SHOW QR ATTENDANCE CONFIRMATION
+app.get(
+  '/sis/my/attendance/scan',
+  requireRole('student'),
+  async (req, res) => {
+    try {
+      const token = String(req.query.token || '');
+      if (!/^[a-f0-9]{64}$/i.test(token)) {
+        return res.status(400).send('Invalid attendance QR code.');
+      }
+
+      const result = await pool.query(
+        `SELECT q.section_id, q.attendance_date, q.hour_number,
+                q.expires_at, c.code, c.title, s.group_name
+         FROM sis_attendance_qr_sessions q
+         JOIN course_sections s ON s.id = q.section_id
+         JOIN courses c ON c.id = s.course_id
+         JOIN enrollments e ON e.section_id = q.section_id
+                           AND e.user_id = $2
+         WHERE q.token_hash = $1
+           AND q.expires_at > NOW()
+           AND q.revoked_at IS NULL
+           AND q.attendance_date = CURRENT_DATE
+           AND LOWER(COALESCE(e.status, 'enrolled')) = 'enrolled'
+         LIMIT 1`,
+        [attendanceTokenHash(token), req.session.user.id]
+      );
+
+      if (!result.rows.length) {
+        return res.status(410).send(
+          'This QR session is expired or is not valid for your account.'
+        );
+      }
+
+      return res.render('student-attendance-scan', {
+        user: req.session.user,
+        attendanceSession: result.rows[0],
+        token
+      });
+    } catch (err) {
+      console.error('Student attendance QR validation error:', err);
+      return res.status(500).send('Unable to validate attendance QR.');
+    }
+  }
+);
+
+// STUDENT: CONFIRM QR ATTENDANCE
+app.post(
+  '/sis/my/attendance/scan/confirm',
+  requireRole('student'),
+  async (req, res) => {
+    try {
+      const token = String(req.body.token || '');
+      if (!/^[a-f0-9]{64}$/i.test(token)) {
+        return res.status(400).send('Invalid attendance QR code.');
+      }
+
+      const result = await pool.query(
+        `INSERT INTO sis_hourly_attendance
+           (section_id, student_id, attendance_date, hour_number,
+            status, method, marked_by)
+         SELECT q.section_id, $2, q.attendance_date, q.hour_number,
+                'Present', 'qr', NULL
+         FROM sis_attendance_qr_sessions q
+         JOIN enrollments e ON e.section_id = q.section_id
+                           AND e.user_id = $2
+         WHERE q.token_hash = $1
+           AND q.expires_at > NOW()
+           AND q.revoked_at IS NULL
+           AND q.attendance_date = CURRENT_DATE
+           AND LOWER(COALESCE(e.status, 'enrolled')) = 'enrolled'
+         ON CONFLICT (section_id, student_id, attendance_date, hour_number)
+         DO NOTHING
+         RETURNING id`,
+        [attendanceTokenHash(token), req.session.user.id]
+      );
+
+      if (!result.rows.length) {
+        return res.status(409).send(
+          'Attendance was already recorded, or this QR session is no longer valid.'
+        );
+      }
+
+      return res.send(
+        '<!doctype html><html lang="en"><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<title>Attendance confirmed</title><body style="font-family:Arial,sans-serif;' +
+        'max-width:520px;margin:60px auto;padding:24px;text-align:center">' +
+        '<h2>Attendance confirmed</h2><p>Your attendance has been recorded successfully.</p>' +
+        '<a href="/sis/">Return to LuxMind SIS</a></body></html>'
+      );
+    } catch (err) {
+      console.error('Student attendance QR confirmation error:', err);
+      return res.status(500).send('Unable to record attendance.');
+    }
+  }
+);
+
+// ============================================
+// END LUXMIND HOURLY ATTENDANCE
+// ============================================
 
 app.get('/sis/faculty/grades', requireRole('teacher', 'advisor'), async (req, res) => {
   try {
@@ -6654,17 +7296,15 @@ app.get('/sis/my/messages', requireRole('student'), async (req, res) => {
 
     const result = await pool.query(`
       SELECT
-        id,
-        sender_id,
-        sender_id::text AS sender_name,
-        receiver_id,
-        subject,
-        body,
-        is_read,
-        created_at
-      FROM messages
-      WHERE receiver_id = $1
-      ORDER BY created_at DESC
+        m.*,
+        sender.full_name AS sender_name,
+        recipient.full_name AS recipient_name,
+        CASE WHEN m.sender_id = $1 THEN 'sent' ELSE 'received' END AS direction
+      FROM messages m
+      JOIN users sender ON sender.id = m.sender_id
+      JOIN users recipient ON recipient.id = m.receiver_id
+      WHERE m.sender_id = $1 OR m.receiver_id = $1
+      ORDER BY m.created_at DESC, m.id DESC
     `, [studentId]);
 
     // Mark received messages as read.
@@ -6719,7 +7359,7 @@ app.post('/sis/my/messages/reply', requireRole('student'), async (req, res) => {
     await pool.query(`
       INSERT INTO messages
         (sender_id, receiver_id, subject, body, is_read, created_at)
-      VALUES ($1, $2, $3, $4, FALSE, NOW())
+      VALUES ($1, $2, $3, $4, 0, NOW())
     `, [studentId, senderId, subject, body]);
 
     req.flash('success', 'Your reply was sent successfully.');
@@ -7495,6 +8135,761 @@ app.get('/sis/my/materials/:section_id/notes/:id/download',
     }
   }
 );
+
+
+
+
+// =====================================================
+// LUXMIND SIS - RESTORED COMMUNICATION ROUTES
+// =====================================================
+
+// -----------------------------------------------------
+// TEACHER / ADVISOR PRIVATE MESSAGING
+// -----------------------------------------------------
+app.get('/sis/faculty/messages', requireRole('teacher', 'advisor'), async (req, res) => {
+  try {
+    const teacherId = req.session.user.id;
+
+    const inboxRes = await pool.query(`
+      SELECT
+        m.*,
+        sender.full_name AS sender_name,
+        recipient.full_name AS recipient_name,
+        CASE WHEN m.sender_id = $1 THEN 'sent' ELSE 'received' END AS direction
+      FROM messages m
+      JOIN users sender ON sender.id = m.sender_id
+      JOIN users recipient ON recipient.id = m.receiver_id
+      WHERE
+        (m.sender_id = $1 AND recipient.role = 'student')
+        OR
+        (m.receiver_id = $1 AND sender.role = 'student')
+      ORDER BY m.created_at DESC, m.id DESC
+    `, [teacherId]);
+
+    // Mark incoming faculty messages as read when the inbox is opened.
+    await pool.query(`
+      UPDATE messages
+      SET is_read = 1
+      WHERE receiver_id = $1
+        AND is_read = 0
+    `, [teacherId]);
+
+    const studentsRes = await pool.query(`
+      SELECT DISTINCT u.id, u.full_name, c.code, s.group_name
+      FROM enrollments e
+      JOIN course_sections s ON s.id = e.section_id
+      JOIN courses c ON c.id = s.course_id
+      JOIN users u ON u.id = e.user_id
+      WHERE s.teacher_id = $1
+        AND u.role = 'student'
+        AND COALESCE(e.status, '') <> 'withdrawn'
+      ORDER BY u.full_name
+    `, [teacherId]);
+
+    return res.render('faculty-messages', {
+      user: req.session.user,
+      inbox: inboxRes.rows,
+      students: studentsRes.rows,
+      greeting: getGreeting()
+    });
+  } catch (err) {
+    console.error('Faculty Messages Error:', err);
+    req.flash('error', 'Unable to load faculty messages.');
+    return res.redirect('/sis/faculty');
+  }
+});
+
+app.post('/sis/faculty/messages/send', requireRole('teacher', 'advisor'), async (req, res) => {
+  try {
+    const senderId = req.session.user.id;
+    const receiverId = Number(req.body.receiver_id);
+    const subject = String(req.body.subject || '').trim();
+    const body = String(req.body.body || '').trim();
+
+    if (!Number.isInteger(receiverId) || receiverId <= 0 ||
+        !subject || subject.length > 200 ||
+        !body || body.length > 10000) {
+      req.flash('error', 'Please provide a valid recipient, subject, and message.');
+      return res.redirect('/sis/faculty/messages');
+    }
+
+    // Enforce that the recipient is an active student in a section
+    // assigned to the logged-in teacher/advisor.
+    const eligible = await pool.query(`
+      SELECT 1
+      FROM enrollments e
+      JOIN course_sections s ON s.id = e.section_id
+      JOIN users u ON u.id = e.user_id
+      WHERE e.user_id = $1
+        AND s.teacher_id = $2
+        AND u.role = 'student'
+        AND COALESCE(e.status, '') <> 'withdrawn'
+      LIMIT 1
+    `, [receiverId, senderId]);
+
+    if (!eligible.rows.length) {
+      req.flash('error', 'You can only message students enrolled in your courses.');
+      return res.redirect('/sis/faculty/messages');
+    }
+
+    await pool.query(`
+      INSERT INTO messages
+        (sender_id, receiver_id, subject, body, is_read, created_at)
+      VALUES ($1, $2, $3, $4, 0, NOW())
+    `, [senderId, receiverId, subject, body]);
+
+    req.flash('success', 'Message sent successfully.');
+    return res.redirect('/sis/faculty/messages');
+  } catch (err) {
+    console.error('Faculty Message Send Error:', err);
+    req.flash('error', 'Unable to send your message.');
+    return res.redirect('/sis/faculty/messages');
+  }
+});
+
+// -----------------------------------------------------
+// TARGETED ANNOUNCEMENTS - ADMIN / RECTORATE
+// -----------------------------------------------------
+app.post('/sis/announcements/send-targeted',
+  requireRole('rectorate', 'admin'),
+  async (req, res) => {
+    try {
+      const senderId = req.session.user.id;
+      const targetRole = String(req.body.target_role || '').trim();
+      const title = String(req.body.title || '').trim();
+      const message = String(req.body.message || '').trim();
+      const redirectTo = String(req.body.redirect_to || '').trim();
+
+      const allowedRoles = ['all', 'student', 'teacher', 'advisor'];
+      const allowedRedirects = ['/sis/rectorate-portal', '/sis/admin'];
+
+      if (!allowedRoles.includes(targetRole) ||
+          !title || title.length > 200 ||
+          !message || message.length > 10000) {
+        req.flash('error', 'Please provide a valid announcement.');
+        return res.redirect(
+          req.session.user.role === 'admin' ? '/sis/admin' : '/sis/rectorate-portal'
+        );
+      }
+
+      await pool.query(`
+        INSERT INTO targeted_announcements
+          (sender_id, target_role, title, message)
+        VALUES ($1, $2, $3, $4)
+      `, [senderId, targetRole, title, message]);
+
+      req.flash('success', 'Targeted announcement sent successfully.');
+
+      const destination = allowedRedirects.includes(redirectTo)
+        ? redirectTo
+        : (req.session.user.role === 'admin' ? '/sis/admin' : '/sis/rectorate-portal');
+
+      return res.redirect(destination);
+    } catch (err) {
+      console.error('Targeted Announcement Error:', err);
+      req.flash('error', 'Unable to send the targeted announcement.');
+      return res.redirect(
+        req.session.user.role === 'admin' ? '/sis/admin' : '/sis/rectorate-portal'
+      );
+    }
+  }
+);
+
+// -----------------------------------------------------
+// UNIVERSITY-WIDE ANNOUNCEMENTS - ADMIN
+// -----------------------------------------------------
+app.get('/sis/admin/announcements', requireRole('admin'), async (req, res) => {
+  try {
+    const annRes = await pool.query(`
+      SELECT *
+      FROM global_announcements
+      ORDER BY created_at DESC
+    `);
+
+    return res.render('admin-announcements', {
+      user: req.session.user,
+      announcements: annRes.rows,
+      csrfToken: getSessionCsrfToken(req)
+    });
+  } catch (err) {
+    console.error('Admin Announcements Error:', err);
+    return res.status(500).send('Unable to load university announcements.');
+  }
+});
+
+app.post('/sis/admin/announcements/new', requireRole('admin'), async (req, res) => {
+  try {
+    if (!isValidSessionCsrfToken(req, req.body._csrf)) {
+      req.flash('error', 'Your form security token is invalid or expired. Please try again.');
+      return res.redirect('/sis/admin/announcements');
+    }
+    const title = String(req.body.title || '').trim();
+    const message = String(req.body.message || '').trim();
+
+    if (!title || title.length > 200 || !message || message.length > 10000) {
+      req.flash('error', 'Please provide a valid title and announcement message.');
+      return res.redirect('/sis/admin/announcements');
+    }
+
+    await institutionalAuthorization.withActorTransaction(
+      pool,
+      req.session.user,
+      async (client, identity) => {
+        await institutionalAuthorization.assertInstitutionalPermission(
+          client,
+          identity.id,
+          'communication.broadcast'
+        );
+
+        await client.query(
+          `INSERT INTO public.global_announcements (title, message)
+           VALUES ($1, $2)`,
+          [title, message]
+        );
+      }
+    );
+
+    req.flash('success', 'Global announcement posted successfully.');
+    return res.redirect('/sis/admin/announcements');
+  } catch (err) {
+    if (err instanceof institutionalAuthorization.InstitutionalAuthorizationError) {
+      req.flash('error', 'You are not authorized to publish university-wide announcements.');
+      return res.redirect('/sis/admin/announcements');
+    }
+
+    console.error('Admin Global Announcement Error:', err);
+    req.flash('error', 'Unable to publish the announcement.');
+    return res.redirect('/sis/admin/announcements');
+  }
+});
+
+// -----------------------------------------------------
+// UNIVERSITY-WIDE ANNOUNCEMENTS - AUTHENTICATED READER
+// -----------------------------------------------------
+app.get('/sis/announcements', requireLogin, async (req, res) => {
+  try {
+    const annRes = await pool.query(`
+      SELECT *
+      FROM global_announcements
+      ORDER BY created_at DESC
+    `);
+
+    await pool.query(`
+      UPDATE users
+      SET last_announcements_view_at = NOW()
+      WHERE id = $1
+    `, [req.session.user.id]);
+
+    return res.render('global-announcements', {
+      user: req.session.user,
+      announcements: annRes.rows
+    });
+  } catch (err) {
+    console.error('Global Announcements Reader Error:', err);
+    return res.status(500).send('Unable to load university announcements.');
+  }
+});
+
+// -----------------------------------------------------
+
+// SHARED EXECUTIVE RECTORATE PORTAL — PORTAL 1
+// Scope-aware: honors institutional_appointment_scopes + scope_rule
+app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
+  try {
+    const userId = institutionalAuthorization.getSessionUserId(req.session.user);
+
+    const identityResult = await pool.query(`
+      SELECT id, username, full_name, role, is_active
+      FROM public.users
+      WHERE id = $1
+        AND LOWER(COALESCE(is_active::text, '')) IN ('1', 'true', 't')
+      LIMIT 1
+    `, [userId]);
+
+    const currentUser = identityResult.rows[0];
+    if (!currentUser || currentUser.role !== 'rectorate') {
+      return res.status(403).send('Your Rectorate Portal account is not active or authorized.');
+    }
+
+    // 1) Active appointments
+    const result = await pool.query(`
+      SELECT a.id, a.appointment_reference, a.portfolio_title,
+             a.portfolio_scope, a.starts_at, a.ends_at,
+             pos.position_code, pos.position_title
+      FROM public.institutional_appointments a
+      JOIN public.institutional_positions pos ON pos.id = a.position_id
+      WHERE a.user_id = $1
+        AND a.status = 'active'
+        AND a.starts_at <= NOW()
+        AND (a.ends_at IS NULL OR a.ends_at >= NOW())
+        AND pos.is_active = TRUE
+      ORDER BY a.starts_at DESC, a.id DESC
+    `, [userId]);
+
+    const appointments = result.rows;
+
+    // 2) Permissions with scope_rule
+    let permissions = [];
+    let scopeRules = new Set();
+    if (appointments.length) {
+      const permissionResult = await pool.query(`
+        SELECT DISTINCT perm.permission_code,
+               perm.permission_name, pp.scope_rule
+        FROM public.institutional_appointments a
+        JOIN public.institutional_positions pos
+          ON pos.id = a.position_id AND pos.is_active = TRUE
+        JOIN public.institutional_position_permissions pp
+          ON pp.position_id = pos.id AND pp.is_active = TRUE
+        JOIN public.institutional_permissions perm
+          ON perm.id = pp.permission_id AND perm.is_active = TRUE
+        WHERE a.user_id = $1
+          AND a.status = 'active'
+          AND a.starts_at <= NOW()
+          AND (a.ends_at IS NULL OR a.ends_at >= NOW())
+        ORDER BY perm.permission_name
+      `, [userId]);
+
+      permissions = permissionResult.rows;
+      permissions.forEach(p => scopeRules.add(p.scope_rule));
+    }
+
+    // 3) Appointment scopes
+    let scopedUnitIds = [];
+    let scopedFacIds = [];
+    let scopedDeptIds = [];
+    let scopedDeptCodes = [];
+    if (appointments.length) {
+      const scopeResult = await pool.query(`
+        SELECT scope_type, organizational_unit_id, faculty_id, department_id
+        FROM public.institutional_appointment_scopes
+        WHERE appointment_id = ANY($1::bigint[])
+          AND is_active = TRUE
+          AND starts_at <= NOW()
+          AND (ends_at IS NULL OR ends_at >= NOW())
+      `, [appointments.map(a => a.id)]);
+
+      scopeResult.rows.forEach(s => {
+        if (s.scope_type === 'organizational_unit' && s.organizational_unit_id) scopedUnitIds.push(s.organizational_unit_id);
+        if (s.scope_type === 'faculty' && s.faculty_id) scopedFacIds.push(s.faculty_id);
+        if (s.scope_type === 'department' && s.department_id) scopedDeptIds.push(s.department_id);
+      });
+
+      // 4) Resolve department IDs -> department codes (for directives.target_dept / rectorate_tasks.assigned_to_dept)
+      if (scopedDeptIds.length) {
+        const deptResult = await pool.query(`
+          SELECT code FROM public.departments WHERE id = ANY($1::int[])
+        `, [scopedDeptIds]);
+        scopedDeptCodes = deptResult.rows.map(r => r.code).filter(Boolean);
+      }
+    }
+
+    // Scope resolution flags
+    const universityWide = scopeRules.has('university_wide');
+    const appointmentScoped = scopeRules.has('appointment_scope');
+    const portfolioScoped = scopeRules.has('explicit_portfolio');
+
+    // Helpers: build WHERE fragments with proper parameter numbering
+    const frag = (array, cast) => array && array.length ? `ARRAY[${array.map(v => `'${String(v).replace(/'/g, "''")}'`).join(',')}]::${cast}` : null;
+
+    const universityWideLit = universityWide ? 'TRUE' : 'FALSE';
+    const facIdsLit = frag(scopedFacIds, 'int[]') || 'NULL::int[]';
+    const deptIdsLit = frag(scopedDeptIds, 'int[]') || 'NULL::int[]';
+    const deptCodesLit = frag(scopedDeptCodes, 'text[]') || 'NULL::text[]';
+
+    // 5) Scoped queries — all use the same scope literals
+    const [
+      senateSummaryResult,
+      senateRecentResult,
+      directiveSummaryResult,
+      directiveRecentResult,
+      taskSummaryResult,
+      taskRecentResult,
+      kpiResult,
+      inboxResult
+    ] = await Promise.all([
+      pool.query(`
+        SELECT COUNT(*)::int AS total,
+               COUNT(*) FILTER (WHERE LOWER(TRIM(status)) = 'pending')::int AS pending
+        FROM public.senate_requests
+        WHERE ${universityWideLit}
+      `),
+      pool.query(`
+        SELECT id, title, request_type, submitted_by, status, created_at, reviewed_at
+        FROM public.senate_requests
+        WHERE ${universityWideLit}
+        ORDER BY created_at DESC, id DESC
+        LIMIT 8
+      `),
+      pool.query(`
+        SELECT COUNT(*)::int AS total
+        FROM public.directives
+        WHERE ${universityWideLit}
+          OR target_dept = ANY(${deptCodesLit})
+      `),
+      pool.query(`
+        SELECT id, sender_id, target_dept, subject, created_at
+        FROM public.directives
+        WHERE ${universityWideLit}
+          OR target_dept = ANY(${deptCodesLit})
+        ORDER BY created_at DESC, id DESC
+        LIMIT 8
+      `),
+      pool.query(`
+        SELECT COUNT(*)::int AS total,
+               COUNT(*) FILTER (WHERE LOWER(TRIM(status)) NOT IN ('completed','cancelled','closed'))::int AS open,
+               COUNT(*) FILTER (WHERE deadline < CURRENT_DATE AND LOWER(TRIM(status)) NOT IN ('completed','cancelled','closed'))::int AS overdue,
+               COUNT(*) FILTER (WHERE LOWER(TRIM(status)) = 'completed')::int AS completed
+        FROM public.rectorate_tasks
+        WHERE ${universityWideLit}
+          OR assigned_to_dept = ANY(${deptCodesLit})
+      `),
+      pool.query(`
+        SELECT id, title, description, assigned_to_dept, assigned_by, status, deadline, created_at, completed_at
+        FROM public.rectorate_tasks
+        WHERE ${universityWideLit}
+          OR assigned_to_dept = ANY(${deptCodesLit})
+        ORDER BY created_at DESC, id DESC
+        LIMIT 8
+      `),
+      pool.query(`
+        SELECT
+          (SELECT COUNT(*)::int FROM public.users
+           WHERE role = 'student'
+             AND LOWER(COALESCE(is_active::text, '')) IN ('1','true','t')
+             AND (${universityWideLit}
+                  OR department_id = ANY(${deptIdsLit})
+                  OR faculty_id = ANY(${facIdsLit}))) AS students,
+          (SELECT COUNT(*)::int FROM public.faculties
+           WHERE is_active = TRUE
+             AND (${universityWideLit} OR id = ANY(${facIdsLit}))) AS faculty,
+          (SELECT COUNT(DISTINCT TRIM(program))::int
+           FROM public.fee_structure
+           WHERE program IS NOT NULL AND TRIM(program) <> '') AS programs,
+          COALESCE(
+            (SELECT academic_year || ' · ' || term
+             FROM public.academic_periods
+             WHERE is_active = TRUE
+             ORDER BY start_date DESC NULLS LAST, id DESC
+             LIMIT 1),
+            'Academic period not configured'
+          ) AS term
+      `),
+      pool.query(`
+        SELECT (
+          (SELECT COUNT(*) FROM public.notifications WHERE user_id = $1 AND is_read = 0)
+          +
+          (SELECT COUNT(*) FROM public.messages WHERE receiver_id = $1 AND is_read = 0)
+        )::int AS unread_count
+      `, [userId])
+    ]);
+
+    const executiveOverview = {
+      senateRequests: {
+        ...senateSummaryResult.rows[0],
+        recent: senateRecentResult.rows
+      },
+      directives: {
+        ...directiveSummaryResult.rows[0],
+        recent: directiveRecentResult.rows
+      },
+      tasks: {
+        ...taskSummaryResult.rows[0],
+        recent: taskRecentResult.rows
+      },
+      kpi: kpiResult.rows[0],
+      inbox: {
+        unreadCount: Number(inboxResult.rows[0].unread_count) || 0
+      }
+    };
+
+    return res.render('rectorate-portal', {
+      user: currentUser,
+      appointments,
+      permissions,
+      executiveOverview
+    });
+  } catch (err) {
+    console.error('Shared Rectorate Portal Error:', err);
+    return res.status(500).send('Unable to load the Rectorate Portal.');
+  }
+});
+
+// RECTORATE DASHBOARD AND UNIVERSITY BROADCAST
+// -----------------------------------------------------
+app.get('/sis/rectorate', requireRole('rectorate'), (req, res) => {
+  return res.redirect('/sis/rectorate-portal');
+});
+
+app.post('/sis/rectorate/broadcast', requireRole('rectorate'), async (req, res) => {
+  try {
+    if (!isValidSessionCsrfToken(req, req.body._csrf)) {
+      req.flash('error', 'Your form security token is invalid or expired. Please try again.');
+      return res.redirect('/sis/rectorate-portal');
+    }
+    const title = String(req.body.title || '').trim();
+    const message = String(req.body.message || '').trim();
+
+    if (!title || title.length > 200 || !message || message.length > 10000) {
+      req.flash('error', 'Please provide a valid title and announcement message.');
+      return res.redirect('/sis/rectorate-portal');
+    }
+
+    await institutionalAuthorization.withActorTransaction(
+      pool,
+      req.session.user,
+      async (client, identity) => {
+        await institutionalAuthorization.assertInstitutionalPermission(
+          client,
+          identity.id,
+          'communication.broadcast'
+        );
+
+        await client.query(
+          `INSERT INTO public.global_announcements (title, message)
+           VALUES ($1, $2)`,
+          [title, message]
+        );
+      }
+    );
+
+    req.flash('success', 'University announcement published.');
+    return res.redirect('/sis/rectorate-portal');
+  } catch (err) {
+    if (err instanceof institutionalAuthorization.InstitutionalAuthorizationError) {
+      req.flash('error', 'You are not authorized to publish university-wide announcements.');
+      return res.redirect('/sis/rectorate-portal');
+    }
+
+    console.error('Rectorate Broadcast Error:', err);
+    req.flash('error', 'Unable to publish the university announcement.');
+    return res.redirect('/sis/rectorate-portal');
+  }
+});
+
+
+
+// ============================================
+// --- SECURE LEADERSHIP ACCOUNT ACTIVATION ---
+// ============================================
+
+const activationRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (req, res) => res.status(429).send(
+    'Too many activation attempts. Please wait 15 minutes.'
+  )
+});
+
+const hashActivationToken = (token) =>
+  crypto.createHash('sha256').update(token).digest('hex');
+
+const escapeActivationHtml = (value) =>
+  String(value || '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;',
+    '"': '&quot;', "'": '&#39;'
+  }[character]));
+
+// Send a single-use, 24-hour activation link to an eligible inactive account.
+async function sendLeadershipActivationEmail(user) {
+  if (!user || !user.id || !user.email) {
+    throw new Error('Account ID and email address are required.');
+  }
+
+  if (!process.env.APP_URL || !process.env.EMAIL_FROM ||
+      !process.env.RESEND_API_KEY ||
+      process.env.RESEND_API_KEY === 're_missing_key') {
+    throw new Error('Activation email configuration is incomplete.');
+  }
+
+  const token = crypto.randomBytes(32).toString('base64url');
+  const tokenHash = hashActivationToken(token);
+
+  const updated = await pool.query(
+    `UPDATE public.users
+     SET activation_token_hash = $1,
+         activation_token_expires_at = NOW() + INTERVAL '24 hours',
+         activation_token_used_at = NULL
+     WHERE id = $2
+       AND is_active = 0
+       AND must_change_password = TRUE`,
+    [tokenHash, user.id]
+  );
+
+  if (updated.rowCount !== 1) {
+    throw new Error('Account is not eligible for activation.');
+  }
+
+  const activationUrl =
+    `${process.env.APP_URL.replace(/\/+$/, '')}/activate/${token}`;
+
+  try {
+    const result = await resend.emails.send({
+      from: process.env.EMAIL_FROM,
+      to: user.email,
+      subject: 'Activate your LuxMind University account',
+      text:
+        `Hello ${user.full_name || 'User'},\n\n` +
+        `Create your LuxMind password using this link within 24 hours:\n` +
+        `${activationUrl}\n\n` +
+        `If you did not expect this email, contact the Registrar.`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:28px;color:#172b45">
+          <h2 style="color:#123b68">LuxMind University</h2>
+          <p>Hello <strong>${escapeActivationHtml(user.full_name || 'User')}</strong>,</p>
+          <p>Your university account has been prepared. Use the secure button below to create your personal password and activate it.</p>
+          <p style="margin:28px 0">
+            <a href="${activationUrl}" style="background:#123b68;color:#fff;text-decoration:none;padding:14px 22px;border-radius:8px;display:inline-block">Activate my account</a>
+          </p>
+          <p>This link expires in 24 hours and can only be used once.</p>
+          <p>If you were not expecting this message, contact the University Registrar.</p>
+          <p>LuxMind University Registrar</p>
+        </div>`
+    });
+
+    if (result && result.error) {
+      throw new Error(result.error.message || 'Resend rejected the email.');
+    }
+  } catch (error) {
+    await pool.query(
+      `UPDATE public.users
+       SET activation_token_hash = NULL,
+           activation_token_expires_at = NULL
+       WHERE id = $1 AND activation_token_hash = $2`,
+      [user.id, tokenHash]
+    );
+    throw error;
+  }
+
+  return true;
+}
+
+app.get('/activate/:token', activationRateLimiter, async (req, res) => {
+  try {
+    const token = String(req.params.token || '');
+
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+      return res.status(400).render('activate-account', {
+        invalid: true, fullName: '', token: '', csrfToken: '', error: ''
+      });
+    }
+
+    const result = await pool.query(
+      `SELECT full_name
+       FROM public.users
+       WHERE activation_token_hash = $1
+         AND activation_token_expires_at > NOW()
+         AND activation_token_used_at IS NULL
+         AND is_active = 0
+         AND must_change_password = TRUE
+       LIMIT 1`,
+      [hashActivationToken(token)]
+    );
+
+    if (!result.rows.length) {
+      return res.status(400).render('activate-account', {
+        invalid: true, fullName: '', token: '', csrfToken: '', error: ''
+      });
+    }
+
+    return res.render('activate-account', {
+      invalid: false,
+      fullName: result.rows[0].full_name,
+      token,
+      csrfToken: getSessionCsrfToken(req),
+      error: ''
+    });
+  } catch (error) {
+    console.error('Account activation page error:', error);
+    return res.status(500).send('Unable to load the activation page.');
+  }
+});
+
+app.post('/activate/:token', activationRateLimiter, async (req, res) => {
+  const token = String(req.params.token || '');
+  const password = req.body.password;
+  const confirmPassword = req.body.confirmPassword;
+
+  if (!isValidSessionCsrfToken(req, req.body._csrf)) {
+    return res.status(403).send(
+      'Invalid or expired security token. Reload the activation link.'
+    );
+  }
+
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    return res.status(400).send('Invalid or expired activation link.');
+  }
+
+  if (typeof password !== 'string' ||
+      typeof confirmPassword !== 'string' ||
+      password.length < 12 || password.length > 128 ||
+      password !== confirmPassword) {
+    return res.status(400).render('activate-account', {
+      invalid: false,
+      fullName: '',
+      token,
+      csrfToken: getSessionCsrfToken(req),
+      error: 'Passwords must match and contain between 12 and 128 characters.'
+    });
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+
+    const tokenHash = hashActivationToken(token);
+    const account = await client.query(
+      `SELECT id
+       FROM public.users
+       WHERE activation_token_hash = $1
+         AND activation_token_expires_at > NOW()
+         AND activation_token_used_at IS NULL
+         AND is_active = 0
+         AND must_change_password = TRUE
+       FOR UPDATE`,
+      [tokenHash]
+    );
+
+    if (!account.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(400).send(
+        'This activation link is invalid, expired, or already used.'
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    await client.query(
+      `UPDATE public.users
+       SET password = $1,
+           is_active = 1,
+           must_change_password = FALSE,
+           activation_token_hash = NULL,
+           activation_token_expires_at = NULL,
+           activation_token_used_at = NOW(),
+           password_changed_at = NOW(),
+           account_activated_at = NOW()
+       WHERE id = $2`,
+      [passwordHash, account.rows[0].id]
+    );
+
+    await client.query('COMMIT');
+    req.flash('success', 'Your account has been activated. You can now sign in.');
+    return res.redirect('/login');
+  } catch (error) {
+    if (client) {
+      try { await client.query('ROLLBACK'); } catch (_) {}
+    }
+    console.error('Account activation submission error:', error);
+    return res.status(500).send(
+      'Unable to activate this account. Please contact the Registrar.'
+    );
+  } finally {
+    if (client) client.release();
+  }
+});
 
 
 app.listen(PORT, () => {

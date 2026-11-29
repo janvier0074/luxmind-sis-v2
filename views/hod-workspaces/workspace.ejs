@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title><%= module.title %></title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#17243a;--muted:#64748b;--line:#e2e8f0;--accent:#3157c8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Arial,sans-serif}
+header{background:linear-gradient(120deg,#172554,#3157c8);color:white;padding:22px max(18px,calc((100% - 1050px)/2))}
+a{color:var(--accent)}header a{color:white;text-decoration:none}h1{font-size:23px;margin:15px 0 5px}
+main{max-width:1050px;margin:22px auto;padding:0 15px}.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:20px;margin-bottom:17px}
+h2{font-size:17px;margin:0 0 16px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+label{display:block;font-weight:600;margin-bottom:6px}input,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:80px}button{border:0;border-radius:8px;padding:11px 16px;background:var(--accent);color:white;font-weight:700;cursor:pointer;margin-top:14px}
+.record{border-top:1px solid var(--line);padding:15px 0}.record:first-of-type{border:0}
+.meta{color:var(--muted);font-size:12px;margin:6px 0}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;background:#eaf0ff;color:#2545a5;font-size:12px}
+.statusform{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+select{padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+@media(max-width:650px){.fields{grid-template-columns:1fr}.panel{padding:15px}}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1728;--card:#172338;--ink:#e5edf9;--muted:#a8b5c9;--line:#2a3a53}}
+</style>
+</head>
+<body>
+<header>
+<a href="/sis/department-head/management">← All Management Workspaces</a>
+<h1><%= module.title %></h1>
+<div>Department operational workspace</div>
+</header>
+<main>
+<section class="panel">
+<h2>Create New Record</h2>
+<form method="POST" action="/sis/department-head/management/<%= moduleKey %>">
+<div class="fields">
+<div>
+<label for="title">Record Title *</label>
+<input id="title" name="title" maxlength="200" required>
+</div>
+<div>
+<label for="due_date">Due Date</label>
+<input id="due_date" name="due_date" type="date">
+</div>
+<% module.fields.forEach(([name,labelText])=>{ %>
+<div>
+<label for="<%= name %>"><%= labelText %></label>
+<input id="<%= name %>" name="<%= name %>" maxlength="500">
+</div>
+<% }) %>
+<div style="grid-column:1/-1">
+<label for="details">Description / Additional Details</label>
+<textarea id="details" name="details"></textarea>
+</div>
+</div>
+<button type="submit">Save Workspace Record</button>
+</form>
+</section>
+
+<section class="panel">
+<h2>Department Records (<%= records.length %>)</h2>
+<% if (!records.length) { %>
+<p>No records have been created in this workspace yet.</p>
+<% } %>
+<% records.forEach(record=>{ %>
+<article class="record">
+<strong><%= record.title %></strong>
+<div class="meta">Created: <%= new Date(record.created_at).toLocaleString() %> · Due: <%= record.due_date ? new Date(record.due_date).toLocaleDateString() : 'Not set' %></div>
+<p><%= record.details || '' %></p>
+<% Object.entries(record.metadata || {}).forEach(([k,v])=>{ if(v){ %>
+<div><strong><%= k.replace(/_/g,' ') %>:</strong> <%= v %></div>
+<% } }) %>
+<div style="margin-top:9px"><span class="status"><%= record.status %></span></div>
+<form class="statusform" method="POST" action="/sis/department-head/management/<%= moduleKey %>/<%= record.id %>/status">
+<label for="status-<%= record.id %>">Update progress</label>
+<select id="status-<%= record.id %>" name="status">
+<option value="open">Open</option>
+<option value="in_progress">In progress</option>
+<option value="submitted">Submitted / forwarded</option>
+<option value="returned">Returned for correction</option>
+<option value="closed">Closed</option>
+</select>
+<button type="submit">Update</button>
+</form>
+</article>
+<% }) %>
+</section>
+</main>
+</body>
+</html>

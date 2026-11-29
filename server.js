@@ -9031,6 +9031,11 @@ app.post('/activate/:token', activationRateLimiter, async (req, res) => {
 });
 
 
+
+// HOD Management Workspaces — dedicated GET/POST routes
+const hodManagementRouter = require('./routes/hod-management')({ pool });
+app.use('/sis/department-head/management', hodManagementRouter);
+
 app.listen(PORT, () => {
   console.log(`✅ LuxMind SIS running on port ${PORT}`);
 });

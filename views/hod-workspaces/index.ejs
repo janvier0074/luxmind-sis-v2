@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HOD Management Workspaces</title>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#17243a;--muted:#64748b;--line:#e2e8f0;--accent:#3157c8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Arial,sans-serif}
+header{background:linear-gradient(120deg,#172554,#3157c8);color:white;padding:25px max(20px,calc((100% - 1150px)/2))}
+header a{color:white;text-decoration:none}header h1{margin:17px 0 6px;font-size:25px}
+main{max-width:1150px;margin:24px auto;padding:0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--ink);transition:.15s}
+.card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 8px 22px #17255414}
+.card h2{font-size:16px;margin:0 0 12px}.count{font-size:27px;font-weight:700;color:var(--accent)}
+small{color:var(--muted)}.pending{margin-top:9px;color:#a45b12;font-weight:600}
+.back{display:inline-block;margin-top:12px}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1728;--card:#172338;--ink:#e5edf9;--muted:#a8b5c9;--line:#2a3a53}}
+</style>
+</head>
+<body>
+<header>
+<a href="/sis/department-head">← Back to HOD Dashboard</a>
+<h1>Management Workspaces</h1>
+<div><%= departmentName %> · Department Head Control Centre</div>
+</header>
+<main>
+<div class="grid">
+<% Object.entries(modules).forEach(([key,m])=>{ const s=summaries[key]||{total:0,pending:0}; %>
+<a class="card" href="/sis/department-head/management/<%= key %>">
+<h2><%= m.title %></h2>
+<div class="count"><%= s.total %></div>
+<small>Total records</small>
+<div class="pending"><%= s.pending %> active / pending</div>
+</a>
+<% }) %>
+</div>
+</main>
+</body>
+</html>

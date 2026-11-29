@@ -628,148 +628,49 @@
       }
     }
 
-/* Independent sidebar and workspace scrolling */
-html, body {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-body { overscroll-behavior: none; }
-.app {
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-}
-.portal-layout {
-  display: grid;
-  grid-template-columns: var(--sidebar) minmax(0, 1fr);
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-.sidebar {
-  height: 100%;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.right-panel {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-}
-.right-scroll {
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-@media (max-width: 820px) {
-  .portal-layout {
-    display: block;
-    height: 100%;
-    min-height: 0;
-  }
-  .sidebar {
-    position: fixed;
-    z-index: 60;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    height: 100vh;
-    height: 100dvh;
-    max-height: 100dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .right-panel {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-  }
-  .right-scroll {
-    width: 100%;
-    height: 100%;
-  }
-}
 
-
-/* FIX: independent sidebar and content scrolling */
+/* ===== AUTHORITATIVE PORTAL LAYOUT ===== */
 html, body {
     width: 100%;
     height: 100%;
-    min-height: 0;
+    margin: 0;
     overflow: hidden !important;
 }
 
 .app {
+    display: flex;
+    flex-direction: column;
     width: 100%;
     height: 100vh;
     height: 100dvh;
-    min-height: 0 !important;
-    overflow: hidden !important;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .portal-layout {
     display: grid;
     grid-template-columns: var(--sidebar) minmax(0, 1fr);
-    width: 100%;
-    height: 100%;
-    min-height: 0 !important;
-    overflow: hidden !important;
-}
-
-.right-panel {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0 !important;
-    min-width: 0;
-    overflow: hidden !important;
-}
-
-.right-scroll {
-    display: block;
+    grid-template-rows: minmax(0, 1fr);
     flex: 1 1 0;
     width: 100%;
-    height: 100%;
-    min-height: 0 !important;
     min-width: 0;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Independent left navigation */
+.portal-layout > .sidebar {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
-}
-
-.right-scroll > main {
-    height: auto !important;
-    min-height: max-content;
-    overflow: visible !important;
-}
-
-/* NEW SIDEBAR COLOR: deep institutional navy */
-.sidebar {
     background: #172554 !important;
     color: #ffffff !important;
-    height: 100%;
-    min-height: 0 !important;
-    overflow-x: hidden;
-    overflow-y: auto !important;
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
 }
 
 .sidebar a,
@@ -779,148 +680,93 @@ html, body {
 .sidebar h3,
 .sidebar p,
 .sidebar span,
-.sidebar i {
+.sidebar i,
+.sidebar strong {
     color: #ffffff;
 }
 
-.sidebar a:hover,
-.sidebar button:hover {
+.sidebar .nav-link {
+    background: transparent;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
     background: #263b70 !important;
 }
 
-@media (max-width: 820px) {
-    .portal-layout {
-        display: block;
-        height: 100%;
-        min-height: 0 !important;
-    }
-
-    .sidebar {
-        position: fixed;
-        z-index: 60;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        height: 100vh;
-        height: 100dvh;
-        max-height: 100dvh;
-        overflow-y: auto !important;
-    }
-
-    .right-panel,
-    .right-scroll {
-        width: 100%;
-        height: 100%;
-        min-height: 0 !important;
-    }
-}
-
-
-/* FINAL LAYOUT CORRECTION */
-html, body {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    overflow: hidden !important;
-}
-
-.app {
-    width: 100%;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0 !important;
-    overflow: hidden !important;
-}
-
-.portal-layout {
-    display: grid !important;
-    grid-template-columns: var(--sidebar) minmax(0, 1fr) !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    width: 100%;
-    height: 100%;
-    min-height: 0 !important;
-    overflow: hidden !important;
-}
-
-/* Sidebar scrolls independently */
-.portal-layout > .sidebar {
-    grid-column: 1;
-    grid-row: 1;
-    height: 100%;
-    min-height: 0;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-}
-
-/* Right panel creates a definite scrolling viewport */
+/* Right workspace fills the remaining screen */
 .right-panel {
-    position: relative !important;
     grid-column: 2;
     grid-row: 1;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     height: 100%;
     min-width: 0;
-    min-height: 0 !important;
-    overflow: hidden !important;
+    min-height: 0;
+    overflow: hidden;
 }
 
-/* Header, overview, page content and footer scroll together */
-.right-panel > .right-scroll {
-    position: absolute !important;
-    inset: 0 !important;
+/* Header, page content and footer share ONE scroll area */
+#rightContentScroll {
+    display: block;
+    flex: 1 1 0;
     width: 100%;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 0 !important;
-    overflow-x: hidden !important;
-    overflow-y: scroll !important;
+    height: 0;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-gutter: stable;
 }
 
-/* Improve the main content presentation */
-.right-scroll > main {
+#rightContentScroll > main {
     display: block;
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0;
-    height: auto !important;
+    width: 100%;
+    max-width: none;
+    height: auto;
     min-height: 100%;
-    margin: 0 !important;
-    padding: clamp(18px, 3vw, 38px) !important;
-    box-sizing: border-box !important;
-    overflow: visible !important;
-}
-
-.right-scroll > main > * {
+    margin: 0;
     box-sizing: border-box;
+    overflow: visible;
 }
 
-/* Keep mobile layout full-width */
+/* Mobile: preserve the existing hamburger slide-out behavior */
 @media (max-width: 820px) {
     .portal-layout {
-        display: block !important;
+        display: block;
+        position: relative;
+        flex: 1 1 0;
         width: 100%;
         height: 100%;
+        min-height: 0;
     }
 
     .portal-layout > .sidebar {
-        position: fixed !important;
+        position: fixed;
         z-index: 60;
         top: 0;
         bottom: 0;
         left: 0;
-        width: var(--sidebar);
+        width: min(310px, 86vw);
         height: 100vh;
         height: 100dvh;
         max-height: 100dvh;
-        overflow-y: auto !important;
+        overflow-x: hidden;
+        overflow-y: auto;
     }
 
     .right-panel {
         width: 100%;
         height: 100%;
+        min-height: 0;
+    }
+
+    #rightContentScroll {
+        height: 0;
+        min-height: 0;
     }
 }
 

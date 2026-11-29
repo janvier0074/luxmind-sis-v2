@@ -8757,6 +8757,13 @@ app.get('/sis/department-head/management', requireRole('department_head'), (req,
   res.redirect('/sis/department-head/management/budget');
 });
 
+
+// HOD Budget & Resources workspace
+app.use(
+  '/sis/department-head/management/budget',
+  require('./routes/hod-budget-resources')({ pool, requireRole })
+);
+
 app.listen(PORT, () => {
   console.log(`✅ LuxMind SIS running on port ${PORT}`);
 });

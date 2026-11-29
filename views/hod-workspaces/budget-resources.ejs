@@ -2,212 +2,136 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Budget & Resources | LuxMind</title>
 <style>
-:root{--bg:#f3f6fb;--panel:#fff;--ink:#17243a;--muted:#68768c;--line:#e2e8f1;--brand:#3158cf;--soft:#edf2ff;--green:#16845b;--amber:#a96a10;--red:#bd3d4b;--shadow:0 8px 25px rgba(30,50,90,.07)}
-[data-theme=dark]{--bg:#101827;--panel:#1a273a;--ink:#edf2fa;--muted:#aab7c9;--line:#304057;--brand:#91a9ff;--soft:#26375b;--green:#58c99d;--amber:#f0bd6d;--red:#ff9299;--shadow:0 8px 25px rgba(0,0,0,.2)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,Arial}
-.wrap{max-width:1500px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:20px}
-h1{font-size:26px;margin:3px 0}h2{font-size:17px;margin:0}h3{font-size:14px;margin:0 0 12px}p{color:var(--muted);margin:3px 0}
-a{color:var(--brand);text-decoration:none}.btn,button{border:0;border-radius:9px;background:var(--brand);color:white;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer;display:inline-block}
-.btn.secondary,button.secondary{background:var(--soft);color:var(--ink)}
-.tabs{display:flex;gap:7px;overflow-x:auto;padding:5px 0 14px}.tabs a{white-space:nowrap;padding:9px 13px;background:var(--panel);border:1px solid var(--line);border-radius:9px;font-weight:650}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 18px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
-.stat{padding:15px}.stat span{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:24px;margin-top:4px}
-.panel{padding:17px;margin-bottom:16px;min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin:10px 0 5px}
-input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);padding:10px;font:inherit}
-textarea{min-height:78px;resize:vertical}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.span2{grid-column:1/-1}
-.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.pill{display:inline-block;padding:3px 8px;border-radius:30px;background:var(--soft);font-size:11px;font-weight:750}.good{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
-.muted{color:var(--muted)}.empty{padding:18px;text-align:center;color:var(--muted)}.notice{padding:11px 13px;border-radius:10px;background:var(--soft);margin:10px 0 15px}
-.record{padding:11px 0;border-bottom:1px solid var(--line)}.record:last-child{border:0}.record strong{display:block}.record small{color:var(--muted)}
-details summary{cursor:pointer;font-weight:750;color:var(--brand);padding:7px 0}
-.action-form{border-top:1px dashed var(--line);margin-top:9px;padding-top:9px}.action-form textarea{min-height:55px}
-@media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
-@media(max-width:560px){.wrap{padding:12px}.top h1{font-size:22px}.panel{padding:13px}.form-grid{grid-template-columns:1fr}.span2{grid-column:auto}}
+:root{color-scheme:light;--bg:#f3f6fb;--panel:#fff;--ink:#17243b;--muted:#64748b;--line:#e2e8f0;--blue:#2457d6;--green:#087e62;--soft:#eaf0ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#142c55,#2457a6);color:white;padding:25px max(20px,calc((100% - 1200px)/2))}
+header a{color:#dce8ff;text-decoration:none}header h1{margin:12px 0 3px;font-size:25px}
+header p{margin:0;color:#d5e1f7}.wrap{max-width:1200px;margin:24px auto;padding:0 18px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:18px}
+.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px}
+.metric span{color:var(--muted);font-size:12px}.metric strong{display:block;font-size:24px;margin-top:5px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{margin-bottom:16px}
+h2{font-size:17px;margin:0 0 14px}.sub{color:var(--muted);font-size:12px;margin-top:-9px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:12px;margin:11px 0 5px}
+input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font:inherit;background:white;color:#17243b}
+textarea{min-height:85px;resize:vertical}button{border:0;border-radius:8px;padding:10px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer;margin-top:13px}
+button:hover{filter:brightness(.93)}.btn-green{background:var(--green)}
+.record{padding:13px 0;border-top:1px solid var(--line)}.record:first-of-type{border-top:0}
+.record strong{display:block}.meta{color:var(--muted);font-size:12px}.status{display:inline-block;padding:3px 8px;border-radius:20px;background:var(--soft);color:#244ca8;font-size:11px;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wide{grid-column:1/-1}.empty{color:var(--muted);padding:15px 0}
+.audit{font-size:12px;padding:9px 0;border-top:1px solid var(--line)}
+@media(max-width:760px){.metrics{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}.wrap{padding:0 12px}header{padding:20px}.metric{padding:13px}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101827;--panel:#182438;--ink:#e7edf7;--muted:#a8b5c8;--line:#304057;--soft:#263b60}input,select,textarea{background:#101827;color:#e7edf7;border-color:#40516b}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header class="top">
- <div>
-  <div class="muted"><a href="/sis/department-head">Department Head</a> / Management Workspaces</div>
-  <h1>Budget & Resources</h1>
-  <p><%= department.name %> <%= department.code ? '· '+department.code : '' %> — financial planning, procurement and departmental assets</p>
- </div>
- <div style="display:flex;gap:8px;flex-wrap:wrap">
-  <a class="btn secondary" href="/sis/department-head/management">Back to Management Workspaces</a>
-  <button class="secondary" type="button" onclick="toggleTheme()">Toggle theme</button>
- </div>
+<header>
+<a href="/sis/department-head">← Back to HOD Dashboard</a>
+<h1>Budget & Resources</h1>
+<p><%= department.name %> · <%= department.code || 'Department workspace' %></p>
 </header>
-
-<% const messages = {plan_created:'Budget proposal saved.',request_submitted:'Resource request submitted.',asset_registered:'Asset added to the department register.',facility_submitted:'Facility request submitted.',recommendation_saved:'HOD recommendation recorded.'}; %>
-<% if (messages[message]) { %><div class="notice"><%= messages[message] %></div><% } %>
-
-<nav class="tabs">
- <a href="#overview">Overview</a><a href="#plans">Budget Plans</a><a href="#requests">Procurement & Requests</a><a href="#assets">Asset Register</a><a href="#facilities">Facilities</a><a href="#reports">Reports & Audit</a>
-</nav>
-
-<section id="overview" class="stats">
- <div class="stat"><span>Budget proposals</span><strong><%= totals.plans %></strong></div>
- <div class="stat"><span>Total proposed budget</span><strong><%= Number(totals.proposed).toLocaleString(undefined,{maximumFractionDigits:2}) %></strong><small class="muted">Not an approved allocation</small></div>
- <div class="stat"><span>Resource requests</span><strong><%= totals.requests %></strong></div>
- <div class="stat"><span>Estimated request value</span><strong><%= Number(totals.requested).toLocaleString(undefined,{maximumFractionDigits:2}) %></strong><small class="muted">Estimates, not actual expenditure</small></div>
- <div class="stat"><span>Pending / under review</span><strong><%= totals.pending %></strong></div>
- <div class="stat"><span>Registered assets</span><strong><%= totals.assets %></strong></div>
- <div class="stat"><span>Facility requests</span><strong><%= totals.facilities %></strong></div>
- <div class="stat"><span>Department</span><strong style="font-size:17px"><%= department.code || '—' %></strong></div>
+<main class="wrap">
+<% const totalProposed = plans.reduce((n,p)=>n+Number(p.proposed_amount||0),0); %>
+<% const totalRequests = requests.reduce((n,r)=>n+Number(r.estimated_cost||0),0); %>
+<section class="metrics">
+<div class="metric"><span>Budget proposals</span><strong><%= plans.length %></strong></div>
+<div class="metric"><span>Total proposed</span><strong><%= totalProposed.toLocaleString() %></strong></div>
+<div class="metric"><span>Resource requests</span><strong><%= requests.length %></strong></div>
+<div class="metric"><span>Estimated requests</span><strong><%= totalRequests.toLocaleString() %></strong></div>
 </section>
 
-<section id="plans" class="grid">
- <div class="panel">
-  <div class="panel-head"><div><h2>Budget planning</h2><p>Submit annual, semester or project proposals.</p></div><span class="pill">HOD proposal</span></div>
-  <form method="POST" action="/sis/department-head/management/budget/plans">
-   <% if(csrfToken){ %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-   <label>Proposal title</label><input name="title" required maxlength="180" placeholder="e.g. Department annual operating budget">
-   <div class="form-grid">
-    <div><label>Financial year</label><input name="financial_year" required placeholder="e.g. 2026/2027"></div>
-    <div><label>Planning period</label><select name="period"><option value="annual">Annual</option><option value="semester">Semester</option><option value="project">Project</option></select></div>
-    <div class="span2"><label>Proposed amount</label><input type="number" name="proposed_amount" min="0" step="0.01" required placeholder="Enter amount"></div>
-   </div>
-   <label>Justification and intended use</label><textarea name="justification" required placeholder="Explain the departmental needs and planned outcomes"></textarea>
-   <button type="submit" style="margin-top:12px">Submit budget proposal</button>
-  </form>
- </div>
- <div class="panel">
-  <h2>Budget proposal register</h2><p>Submitted departmental planning proposals.</p>
-  <% if(!plans.length){ %><div class="empty">No budget proposals recorded yet.</div><% } %>
-  <% plans.forEach(p=>{ %><div class="record">
-   <strong><%= p.title %></strong>
-   <small><%= p.financial_year %> · <%= p.period %> · <%= Number(p.proposed_amount).toLocaleString() %></small>
-   <div style="margin:5px 0"><span class="pill"><%= p.status %></span></div>
-   <%= p.justification %>
-  </div><% }) %>
- </div>
+<% if (created === 'plan') { %><p class="status">Budget proposal saved.</p><% } %>
+<% if (created === 'request') { %><p class="status">Resource request submitted.</p><% } %>
+
+<div class="layout">
+<section>
+<div class="panel">
+<h2>New departmental budget proposal</h2>
+<p class="sub">Submit a proposal for institutional review. Submission is not financial approval.</p>
+<form method="POST" action="/sis/department-head/management/budget/plans">
+<% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
+<label>Proposal title</label><input name="title" required maxlength="180">
+<div class="two">
+<div><label>Financial year</label><input name="financial_year" placeholder="2026–2027" required></div>
+<div><label>Proposed amount</label><input type="number" name="proposed_amount" min="0.01" step="0.01" required></div>
+</div>
+<label>Justification and expected outcomes</label><textarea name="justification" required></textarea>
+<button type="submit">Submit budget proposal</button>
+</form>
+</div>
+
+<div class="panel">
+<h2>New resource request</h2>
+<p class="sub">Request equipment, supplies, services or other departmental resources.</p>
+<form method="POST" action="/sis/department-head/management/budget/requests">
+<% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
+<label>Request title</label><input name="title" required maxlength="180">
+<div class="two">
+<div><label>Category</label><select name="category" required><option value="">Choose category</option><option>ICT equipment</option><option>Teaching materials</option><option>Laboratory equipment</option><option>Furniture</option><option>Maintenance</option><option>Professional services</option><option>Other</option></select></div>
+<div><label>Priority</label><select name="priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+</div>
+<div class="two">
+<div><label>Quantity</label><input type="number" name="quantity" min="1" value="1" required></div>
+<div><label>Estimated total cost</label><input type="number" name="estimated_cost" min="0" step="0.01" required></div>
+</div>
+<label>Specification and justification</label><textarea name="description" required></textarea>
+<button type="submit">Submit resource request</button>
+</form>
+</div>
 </section>
 
-<section id="requests" class="grid">
- <div class="panel">
-  <div class="panel-head"><div><h2>Procurement & resource request</h2><p>Request goods, services, training or research resources.</p></div></div>
-  <form method="POST" action="/sis/department-head/management/budget/requests">
-   <% if(csrfToken){ %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-   <div class="form-grid">
-    <div><label>Request category</label><select name="request_type"><option value="equipment">Equipment</option><option value="software">Software / licences</option><option value="supplies">Teaching / office supplies</option><option value="research">Research resources</option><option value="training">Training / development</option><option value="procurement">Other procurement</option><option value="other">Other</option></select></div>
-    <div><label>Priority</label><select name="priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
-    <div class="span2"><label>Request title</label><input name="title" required maxlength="180" placeholder="Describe the requested item or service"></div>
-    <div><label>Quantity</label><input type="number" name="quantity" min="0.01" step="0.01" value="1" required></div>
-    <div><label>Estimated cost</label><input type="number" name="estimated_cost" min="0" step="0.01" value="0" required></div>
-    <div><label>Required by</label><input type="date" name="needed_by"></div>
-    <div><label>Supplier / quotation reference</label><input name="supplier_reference" placeholder="Optional reference"></div>
-   </div>
-   <label>Purpose and specifications</label><textarea name="description" required placeholder="Explain why this is needed and the required specifications"></textarea>
-   <button type="submit" style="margin-top:12px">Submit resource request</button>
-  </form>
- </div>
- <div class="panel">
-  <h2>Request tracking</h2><p>HOD recommendations are not financial approvals.</p>
-  <% if(!requests.length){ %><div class="empty">No resource requests recorded.</div><% } %>
-  <% requests.forEach(r=>{ %><div class="record">
-   <strong>#<%= r.id %> · <%= r.title %></strong>
-   <small><%= r.request_type %> · Qty <%= r.quantity %> · Estimated <%= Number(r.estimated_cost).toLocaleString() %></small>
-   <p><%= r.description %></p>
-   <p><span class="pill"><%= r.status %></span> <span class="pill"><%= r.priority %> priority</span></p>
-   <% if(r.hod_recommendation){ %><small>HOD note: <%= r.hod_recommendation %></small><% } %>
-   <% if(['submitted','under_review'].includes(r.status)){ %>
-    <details><summary>Review and recommend</summary>
-     <form class="action-form" method="POST" action="/sis/department-head/management/budget/requests/<%= r.id %>/recommend">
-      <% if(csrfToken){ %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-      <label>Recommendation note</label><textarea name="recommendation" required placeholder="Explain the recommendation or reason for return"></textarea>
-      <div style="display:flex;gap:8px;margin-top:8px"><button name="decision" value="recommend">Recommend</button><button class="secondary" name="decision" value="return">Return for revision</button></div>
-     </form>
-    </details>
-   <% } %>
-  </div><% }) %>
- </div>
-</section>
+<section>
+<div class="panel">
+<h2>Budget proposals</h2>
+<% if (!plans.length) { %><div class="empty">No budget proposals have been submitted.</div><% } %>
+<% plans.forEach(p => { %>
+<div class="record">
+<strong><%= p.title %></strong>
+<div class="meta"><%= p.financial_year %> · <%= Number(p.proposed_amount).toLocaleString() %></div>
+<span class="status"><%= p.status %></span>
+<p><%= p.justification %></p>
+</div>
+<% }) %>
+</div>
 
-<section id="assets" class="grid">
- <div class="panel">
-  <h2>Department asset register</h2><p>Register and track departmental equipment and property.</p>
-  <form method="POST" action="/sis/department-head/management/budget/assets">
-   <% if(csrfToken){ %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-   <label>Asset name</label><input name="asset_name" required placeholder="e.g. Laboratory workstation">
-   <div class="form-grid">
-    <div><label>Asset tag / serial</label><input name="asset_tag"></div>
-    <div><label>Category</label><select name="category"><option>Computer equipment</option><option>Laboratory equipment</option><option>Furniture</option><option>Teaching equipment</option><option>Software</option><option>Other</option></select></div>
-    <div><label>Location</label><input name="location" placeholder="Room / laboratory"></div>
-    <div><label>Assigned to</label><input name="assigned_to" placeholder="Office or responsible custodian"></div>
-    <div><label>Condition</label><select name="condition_status"><option value="good">Good</option><option value="fair">Fair</option><option value="needs_repair">Needs repair</option><option value="damaged">Damaged</option><option value="retired">Retired</option></select></div>
-    <div><label>Acquired on</label><input type="date" name="acquired_on"></div>
-   </div>
-   <label>Notes</label><textarea name="notes" placeholder="Additional inventory details"></textarea>
-   <button type="submit" style="margin-top:12px">Register asset</button>
-  </form>
- </div>
- <div class="panel">
-  <h2>Registered assets</h2>
-  <% if(!assets.length){ %><div class="empty">No departmental assets registered.</div><% } %>
-  <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Tag</th><th>Location / custodian</th><th>Condition</th></tr></thead><tbody>
-  <% assets.forEach(a=>{ %><tr><td><strong><%= a.asset_name %></strong><small><%= a.category %></small></td><td><%= a.asset_tag || '—' %></td><td><%= a.location || '—' %><small><%= a.assigned_to || '' %></small></td><td><span class="pill"><%= a.condition_status %></span></td></tr><% }) %>
-  </tbody></table></div>
- </div>
-</section>
+<div class="panel">
+<h2>Resource requests and HOD recommendations</h2>
+<% if (!requests.length) { %><div class="empty">No resource requests have been submitted.</div><% } %>
+<% requests.forEach(r => { %>
+<div class="record">
+<strong><%= r.title %></strong>
+<div class="meta"><%= r.category %> · Qty <%= r.quantity %> · Estimated <%= Number(r.estimated_cost).toLocaleString() %></div>
+<p><%= r.description %></p>
+<span class="status"><%= r.status %></span>
+<% if (r.status === 'submitted') { %>
+<form method="POST" action="/sis/department-head/management/budget/requests/<%= r.id %>/recommend">
+<% if (csrfToken) { %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
+<label>HOD recommendation</label>
+<select name="decision"><option value="recommended">Recommend for review</option><option value="returned">Return for revision</option></select>
+<label>Reason / recommendation note</label>
+<textarea name="recommendation" required></textarea>
+<button class="btn-green" type="submit">Record recommendation</button>
+</form>
+<% } else if (r.recommendation) { %>
+<p class="meta">HOD note: <%= r.recommendation %></p>
+<% } %>
+</div>
+<% }) %>
+</div>
 
-<section id="facilities" class="grid">
- <div class="panel">
-  <h2>Facilities & maintenance request</h2><p>Report issues affecting departmental rooms and laboratories.</p>
-  <form method="POST" action="/sis/department-head/management/budget/facilities">
-   <% if(csrfToken){ %><input type="hidden" name="_csrf" value="<%= csrfToken %>"><% } %>
-   <label>Facility / room</label><input name="facility_name" required placeholder="e.g. Computer Laboratory 2">
-   <div class="form-grid">
-    <div><label>Issue type</label><select name="issue_type"><option value="maintenance">General maintenance</option><option value="electrical">Electrical</option><option value="internet">Internet / network</option><option value="furniture">Furniture</option><option value="cleaning">Cleaning</option><option value="safety">Safety</option><option value="other">Other</option></select></div>
-    <div><label>Priority</label><select name="priority"><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
-   </div>
-   <label>Specific location</label><input name="location" required placeholder="Building, floor and room">
-   <label>Description</label><textarea name="description" required placeholder="Describe the issue and its impact"></textarea>
-   <button type="submit" style="margin-top:12px">Submit facilities request</button>
-  </form>
- </div>
- <div class="panel">
-  <h2>Facilities request tracking</h2>
-  <% if(!facilities.length){ %><div class="empty">No facility requests recorded.</div><% } %>
-  <% facilities.forEach(f=>{ %><div class="record"><strong><%= f.facility_name %></strong><small><%= f.issue_type %> · <%= f.location %></small><p><%= f.description %></p><span class="pill"><%= f.status %></span> <span class="pill"><%= f.priority %></span></div><% }) %>
- </div>
-</section>
-
-<section id="reports" class="grid">
- <div class="panel">
-  <h2>Department resource report</h2>
-  <p>Current records held in this workspace.</p>
-  <div class="record">Budget proposals: <strong><%= totals.plans %></strong></div>
-  <div class="record">Proposed budget total: <strong><%= Number(totals.proposed).toLocaleString() %></strong></div>
-  <div class="record">Resource requests: <strong><%= totals.requests %></strong></div>
-  <div class="record">Estimated resource request value: <strong><%= Number(totals.requested).toLocaleString() %></strong></div>
-  <div class="record">Assets registered: <strong><%= totals.assets %></strong></div>
-  <div class="record">Facilities requests: <strong><%= totals.facilities %></strong></div>
-  <p style="margin-top:12px;font-size:12px">These are departmental submissions and inventory entries, not the university's official ledger, cash balance or expenditure statement.</p>
-  <button type="button" onclick="window.print()" class="secondary" style="margin-top:12px">Print report</button>
- </div>
- <div class="panel">
-  <h2>Audit history</h2><p>Recorded actions in this workspace.</p>
-  <% if(!auditRows.length){ %><div class="empty">No activity recorded yet.</div><% } %>
-  <% auditRows.forEach(a=>{ %><div class="record"><strong><%= a.action %> · <%= a.record_type %> #<%= a.record_id %></strong><small><%= a.details || '' %> · <%= new Date(a.created_at).toLocaleString() %></small></div><% }) %>
- </div>
+<div class="panel">
+<h2>Departmental audit history</h2>
+<% if (!audit.length) { %><div class="empty">No actions recorded yet.</div><% } %>
+<% audit.forEach(a => { %>
+<div class="audit"><strong><%= a.action %></strong> · <%= a.record_type %> #<%= a.record_id %><br><%= a.details || '' %><br><span class="meta"><%= new Date(a.created_at).toLocaleString() %></span></div>
+<% }) %>
+</div>
 </section>
 </div>
-<script>
-function toggleTheme(){
- const dark=document.documentElement.getAttribute('data-theme')!=='dark';
- document.documentElement.setAttribute('data-theme',dark?'dark':'light');
- try{localStorage.setItem('luxmind-theme',dark?'dark':'light')}catch(e){}
-}
-try{
- const saved=localStorage.getItem('luxmind-theme');
- if(saved)document.documentElement.setAttribute('data-theme',saved);
- else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-theme','dark');
-}catch(e){}
-</script>
+<p class="meta">Department-scoped records. HOD recommendations do not constitute final university financial approval.</p>
+</main>
 </body>
 </html>

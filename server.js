@@ -3405,247 +3405,6 @@ app.get('/sis/dean/faculty-staff', requireRole('dean'), async (req, res) => {
 
 
 // ============================================
-
-// --- DEPARTMENT MANAGEMENT & GOVERNANCE ---
-async function ensureHodManagementTasksTable() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS hod_department_tasks (
-      id BIGSERIAL PRIMARY KEY,
-      department_id TEXT NOT NULL,
-      title VARCHAR(200) NOT NULL,
-      description TEXT,
-      assigned_to VARCHAR(200),
-      due_date DATE,
-      status VARCHAR(30) NOT NULL DEFAULT 'pending',
-      created_by TEXT NOT NULL,
-      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-}
-
-function hodDepartmentContext(req) {
-  const u = req.session.user || {};
-  return {
-    departmentId: u.department_id || u.departmentId,
-    departmentName: u.department_name || u.departmentName || 'Assigned Department',
-    userId: u.id || u.user_id || u.userId
-  };
-}
-
-app.get('/sis/department-head/management', requireRole('department_head'), async (req, res) => {
-  try {
-    await ensureHodManagementTasksTable();
-
-    const context = hodDepartmentContext(req);
-    if (!context.departmentId || !context.userId) {
-      return res.status(403).send('Your department assignment is not available in your session. Please sign in again or contact the administrator.');
-    }
-
-    const tasks = await pool.query(
-      `SELECT id, title, description, assigned_to, due_date, status, created_at
-       FROM hod_department_tasks
-       WHERE department_id = $1
-       ORDER BY created_at DESC`,
-      [String(context.departmentId)]
-    );
-
-    res.render('department-management-governance', {
-      departmentName: context.departmentName,
-      tasks: tasks.rows,
-      user: req.session.user
-    });
-  } catch (error) {
-    console.error('Department management page error:', error);
-    res.status(500).send('Unable to load Department Management & Governance.');
-  }
-});
-
-app.post('/sis/department-head/management/tasks', requireRole('department_head'), async (req, res) => {
-  try {
-    await ensureHodManagementTasksTable();
-
-    const context = hodDepartmentContext(req);
-    if (!context.departmentId || !context.userId) {
-      return res.status(403).send('Your department assignment is not available. Please sign in again.');
-    }
-
-    const title = String(req.body.title || '').trim();
-    const description = String(req.body.description || '').trim();
-    const assignedTo = String(req.body.assigned_to || '').trim();
-    const dueDate = String(req.body.due_date || '').trim();
-
-    if (!title || title.length > 200) {
-      return res.status(400).send('A task title is required and must be no more than 200 characters.');
-    }
-
-    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? dueDate : null;
-
-    await pool.query(
-      `INSERT INTO hod_department_tasks
-       (department_id, title, description, assigned_to, due_date, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [
-        String(context.departmentId),
-        title,
-        description || null,
-        assignedTo || null,
-        validDate,
-        String(context.userId)
-      ]
-    );
-
-    return res.redirect('/sis/department-head/management');
-  } catch (error) {
-    console.error('Department task creation error:', error);
-    res.status(500).send('Unable to save the departmental task.');
-  }
-});
-
-
-// ===== DEPARTMENT MANAGEMENT: FUNCTIONAL MODULES =====
-const HOD_GOV_MODULES = {
-  tasks:       { title: 'Tasks & Actions', icon: 'fa-list-check', action: 'Create departmental task' },
-  decisions:   { title: 'Decisions & Approvals', icon: 'fa-stamp', action: 'Record a decision or approval' },
-  staff:       { title: 'Staff Responsibilities', icon: 'fa-users-gear', action: 'Assign a staff responsibility' },
-  academic:    { title: 'Academic Coordination', icon: 'fa-graduation-cap', action: 'Record an academic coordination matter' },
-  meetings:    { title: 'Meetings & Committees', icon: 'fa-people-group', action: 'Schedule a meeting or record a resolution' },
-  reports:     { title: 'Reports & Recommendations', icon: 'fa-file-signature', action: 'Create a report or recommendation' },
-  directives:  { title: 'Directives & Communication', icon: 'fa-bullhorn', action: 'Issue a directive or communication' },
-  compliance:  { title: 'Compliance & Accountability', icon: 'fa-shield-halved', action: 'Record a compliance matter' },
-  escalations: { title: 'Dean Escalations', icon: 'fa-arrow-up-right-dots', action: 'Submit a matter for Dean review' }
-};
-
-async function ensureHodGovernanceTable() {
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS hod_governance_records (
-      id BIGSERIAL PRIMARY KEY,
-      department_id TEXT NOT NULL,
-      module VARCHAR(30) NOT NULL,
-      title VARCHAR(200) NOT NULL,
-      details TEXT,
-      responsible_person VARCHAR(200),
-      due_date DATE,
-      status VARCHAR(30) NOT NULL DEFAULT 'open',
-      created_by TEXT NOT NULL,
-      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-}
-
-function hodGovernanceContext(req) {
-  const u = req.session.user || {};
-  return {
-    departmentId: u.department_id || u.departmentId,
-    departmentName: u.department_name || u.departmentName || 'Assigned Department',
-    userId: u.id || u.user_id || u.userId
-  };
-}
-
-// Dedicated Student Affairs workspace — register before the legacy :module route.
-app.use(
-  '/sis/department-head/management',
-  require('./routes/hod-student-affairs')({ pool, requireRole })
-);
-
-app.get('/sis/department-head/management/:module', requireRole('department_head'), async (req, res) => {
-  try {
-    const moduleKey = req.params.module;
-    const moduleInfo = HOD_GOV_MODULES[moduleKey];
-    if (!moduleInfo) return res.status(404).send('Management module not found.');
-
-    const ctx = hodGovernanceContext(req);
-    if (!ctx.departmentId || !ctx.userId) {
-      return res.status(403).send('Your department assignment is unavailable. Please sign in again or contact the administrator.');
-    }
-
-    await ensureHodGovernanceTable();
-
-    const result = await pool.query(
-      `SELECT id, title, details, responsible_person, due_date, status, created_at
-       FROM hod_governance_records
-       WHERE department_id = $1 AND module = $2
-       ORDER BY created_at DESC`,
-      [String(ctx.departmentId), moduleKey]
-    );
-
-    res.render('department-management-module', {
-      departmentName: ctx.departmentName,
-      moduleKey,
-      moduleInfo,
-      records: result.rows
-    });
-  } catch (error) {
-    console.error('HOD governance module load error:', error);
-    res.status(500).send('Unable to load this management workspace.');
-  }
-});
-
-app.post('/sis/department-head/management/:module/items', requireRole('department_head'), async (req, res) => {
-  try {
-    const moduleKey = req.params.module;
-    if (!HOD_GOV_MODULES[moduleKey]) return res.status(404).send('Management module not found.');
-
-    const ctx = hodGovernanceContext(req);
-    if (!ctx.departmentId || !ctx.userId) {
-      return res.status(403).send('Your department assignment is unavailable. Please sign in again.');
-    }
-
-    const title = String(req.body.title || '').trim();
-    const details = String(req.body.details || '').trim();
-    const responsible = String(req.body.responsible_person || '').trim();
-    const rawDate = String(req.body.due_date || '').trim();
-    const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null;
-
-    if (!title || title.length > 200) {
-      return res.status(400).send('A title is required (maximum 200 characters).');
-    }
-
-    await ensureHodGovernanceTable();
-    await pool.query(
-      `INSERT INTO hod_governance_records
-       (department_id, module, title, details, responsible_person, due_date, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [String(ctx.departmentId), moduleKey, title, details || null,
-       responsible || null, dueDate, String(ctx.userId)]
-    );
-
-    res.redirect(`/sis/department-head/management/${moduleKey}`);
-  } catch (error) {
-    console.error('HOD governance record creation error:', error);
-    res.status(500).send('Unable to save this record.');
-  }
-});
-
-app.post('/sis/department-head/management/:module/items/:id/status', requireRole('department_head'), async (req, res) => {
-  try {
-    const moduleKey = req.params.module;
-    const ctx = hodGovernanceContext(req);
-    const allowed = ['open', 'in_progress', 'pending_review', 'completed', 'rejected'];
-
-    if (!HOD_GOV_MODULES[moduleKey]) return res.status(404).send('Management module not found.');
-    if (!ctx.departmentId) return res.status(403).send('Department assignment unavailable.');
-
-    const status = String(req.body.status || '');
-    if (!allowed.includes(status)) return res.status(400).send('Invalid status.');
-
-    await ensureHodGovernanceTable();
-    const updated = await pool.query(
-      `UPDATE hod_governance_records
-       SET status = $1, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $2 AND department_id = $3 AND module = $4
-       RETURNING id`,
-      [status, req.params.id, String(ctx.departmentId), moduleKey]
-    );
-
-    if (!updated.rowCount) return res.status(404).send('Record not found in your department.');
-    res.redirect(`/sis/department-head/management/${moduleKey}`);
-  } catch (error) {
-    console.error('HOD governance status update error:', error);
-    res.status(500).send('Unable to update this record.');
-  }
-});
-
 // --- DEPARTMENT HEAD PORTAL ---
 // ============================================
 app.get('/sis/department-head', requireRole('department_head'), async (req, res) => {
@@ -8538,11 +8297,11 @@ app.get('/sis/announcements', requireLogin, async (req, res) => {
 // -----------------------------------------------------
 
 // SHARED EXECUTIVE RECTORATE PORTAL — PORTAL 1
-// Scope-aware: honors institutional_appointment_scopes + scope_rule
 app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
   try {
     const userId = institutionalAuthorization.getSessionUserId(req.session.user);
 
+    // Load the latest authenticated identity from the database.
     const identityResult = await pool.query(`
       SELECT id, username, full_name, role, is_active
       FROM public.users
@@ -8552,11 +8311,11 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
     `, [userId]);
 
     const currentUser = identityResult.rows[0];
+
     if (!currentUser || currentUser.role !== 'rectorate') {
       return res.status(403).send('Your Rectorate Portal account is not active or authorized.');
     }
 
-    // 1) Active appointments
     const result = await pool.query(`
       SELECT a.id, a.appointment_reference, a.portfolio_title,
              a.portfolio_scope, a.starts_at, a.ends_at,
@@ -8572,10 +8331,8 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
     `, [userId]);
 
     const appointments = result.rows;
-
-    // 2) Permissions with scope_rule
     let permissions = [];
-    let scopeRules = new Set();
+
     if (appointments.length) {
       const permissionResult = await pool.query(`
         SELECT DISTINCT perm.permission_code,
@@ -8595,53 +8352,8 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
       `, [userId]);
 
       permissions = permissionResult.rows;
-      permissions.forEach(p => scopeRules.add(p.scope_rule));
     }
 
-    // 3) Appointment scopes
-    let scopedUnitIds = [];
-    let scopedFacIds = [];
-    let scopedDeptIds = [];
-    let scopedDeptCodes = [];
-    if (appointments.length) {
-      const scopeResult = await pool.query(`
-        SELECT scope_type, organizational_unit_id, faculty_id, department_id
-        FROM public.institutional_appointment_scopes
-        WHERE appointment_id = ANY($1::bigint[])
-          AND is_active = TRUE
-          AND starts_at <= NOW()
-          AND (ends_at IS NULL OR ends_at >= NOW())
-      `, [appointments.map(a => a.id)]);
-
-      scopeResult.rows.forEach(s => {
-        if (s.scope_type === 'organizational_unit' && s.organizational_unit_id) scopedUnitIds.push(s.organizational_unit_id);
-        if (s.scope_type === 'faculty' && s.faculty_id) scopedFacIds.push(s.faculty_id);
-        if (s.scope_type === 'department' && s.department_id) scopedDeptIds.push(s.department_id);
-      });
-
-      // 4) Resolve department IDs -> department codes (for directives.target_dept / rectorate_tasks.assigned_to_dept)
-      if (scopedDeptIds.length) {
-        const deptResult = await pool.query(`
-          SELECT code FROM public.departments WHERE id = ANY($1::int[])
-        `, [scopedDeptIds]);
-        scopedDeptCodes = deptResult.rows.map(r => r.code).filter(Boolean);
-      }
-    }
-
-    // Scope resolution flags
-    const universityWide = scopeRules.has('university_wide');
-    const appointmentScoped = scopeRules.has('appointment_scope');
-    const portfolioScoped = scopeRules.has('explicit_portfolio');
-
-    // Helpers: build WHERE fragments with proper parameter numbering
-    const frag = (array, cast) => array && array.length ? `ARRAY[${array.map(v => `'${String(v).replace(/'/g, "''")}'`).join(',')}]::${cast}` : null;
-
-    const universityWideLit = universityWide ? 'TRUE' : 'FALSE';
-    const facIdsLit = frag(scopedFacIds, 'int[]') || 'NULL::int[]';
-    const deptIdsLit = frag(scopedDeptIds, 'int[]') || 'NULL::int[]';
-    const deptCodesLit = frag(scopedDeptCodes, 'text[]') || 'NULL::text[]';
-
-    // 5) Scoped queries — all use the same scope literals
     const [
       senateSummaryResult,
       senateRecentResult,
@@ -8654,45 +8366,49 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
     ] = await Promise.all([
       pool.query(`
         SELECT COUNT(*)::int AS total,
-               COUNT(*) FILTER (WHERE LOWER(TRIM(status)) = 'pending')::int AS pending
+               COUNT(*) FILTER (
+                 WHERE LOWER(TRIM(status)) = 'pending'
+               )::int AS pending
         FROM public.senate_requests
-        WHERE ${universityWideLit}
       `),
       pool.query(`
-        SELECT id, title, request_type, submitted_by, status, created_at, reviewed_at
+        SELECT id, title, request_type, submitted_by,
+               status, created_at, reviewed_at
         FROM public.senate_requests
-        WHERE ${universityWideLit}
         ORDER BY created_at DESC, id DESC
         LIMIT 8
       `),
       pool.query(`
         SELECT COUNT(*)::int AS total
         FROM public.directives
-        WHERE ${universityWideLit}
-          OR target_dept = ANY(${deptCodesLit})
       `),
       pool.query(`
         SELECT id, sender_id, target_dept, subject, created_at
         FROM public.directives
-        WHERE ${universityWideLit}
-          OR target_dept = ANY(${deptCodesLit})
         ORDER BY created_at DESC, id DESC
         LIMIT 8
       `),
       pool.query(`
         SELECT COUNT(*)::int AS total,
-               COUNT(*) FILTER (WHERE LOWER(TRIM(status)) NOT IN ('completed','cancelled','closed'))::int AS open,
-               COUNT(*) FILTER (WHERE deadline < CURRENT_DATE AND LOWER(TRIM(status)) NOT IN ('completed','cancelled','closed'))::int AS overdue,
-               COUNT(*) FILTER (WHERE LOWER(TRIM(status)) = 'completed')::int AS completed
+               COUNT(*) FILTER (
+                 WHERE LOWER(TRIM(status)) NOT IN
+                   ('completed', 'cancelled', 'closed')
+               )::int AS open,
+               COUNT(*) FILTER (
+                 WHERE deadline < CURRENT_DATE
+                   AND LOWER(TRIM(status)) NOT IN
+                     ('completed', 'cancelled', 'closed')
+               )::int AS overdue,
+               COUNT(*) FILTER (
+                 WHERE LOWER(TRIM(status)) = 'completed'
+               )::int AS completed
         FROM public.rectorate_tasks
-        WHERE ${universityWideLit}
-          OR assigned_to_dept = ANY(${deptCodesLit})
       `),
       pool.query(`
-        SELECT id, title, description, assigned_to_dept, assigned_by, status, deadline, created_at, completed_at
+        SELECT id, title, description, assigned_to_dept,
+               assigned_by, status, deadline, created_at,
+               completed_at
         FROM public.rectorate_tasks
-        WHERE ${universityWideLit}
-          OR assigned_to_dept = ANY(${deptCodesLit})
         ORDER BY created_at DESC, id DESC
         LIMIT 8
       `),
@@ -8700,13 +8416,9 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
         SELECT
           (SELECT COUNT(*)::int FROM public.users
            WHERE role = 'student'
-             AND LOWER(COALESCE(is_active::text, '')) IN ('1','true','t')
-             AND (${universityWideLit}
-                  OR department_id = ANY(${deptIdsLit})
-                  OR faculty_id = ANY(${facIdsLit}))) AS students,
+             AND LOWER(COALESCE(is_active::text, '')) IN ('1', 'true', 't')) AS students,
           (SELECT COUNT(*)::int FROM public.faculties
-           WHERE is_active = TRUE
-             AND (${universityWideLit} OR id = ANY(${facIdsLit}))) AS faculty,
+           WHERE is_active = TRUE) AS faculty,
           (SELECT COUNT(DISTINCT TRIM(program))::int
            FROM public.fee_structure
            WHERE program IS NOT NULL AND TRIM(program) <> '') AS programs,
@@ -8721,9 +8433,11 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
       `),
       pool.query(`
         SELECT (
-          (SELECT COUNT(*) FROM public.notifications WHERE user_id = $1 AND is_read = 0)
+          (SELECT COUNT(*) FROM public.notifications
+           WHERE user_id = $1 AND is_read = 0)
           +
-          (SELECT COUNT(*) FROM public.messages WHERE receiver_id = $1 AND is_read = 0)
+          (SELECT COUNT(*) FROM public.messages
+           WHERE receiver_id = $1 AND is_read = 0)
         )::int AS unread_count
       `, [userId])
     ]);
@@ -9036,11 +8750,6 @@ app.post('/activate/:token', activationRateLimiter, async (req, res) => {
   }
 });
 
-
-
-// HOD Management Workspaces — dedicated GET/POST routes
-const hodManagementRouter = require('./routes/hod-management')({ pool });
-app.use('/sis/department-head/management', hodManagementRouter);
 
 app.listen(PORT, () => {
   console.log(`✅ LuxMind SIS running on port ${PORT}`);

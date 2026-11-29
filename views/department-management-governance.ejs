@@ -4,46 +4,187 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Department Management & Governance | LuxMind</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
-:root{--bg:#f3f6fb;--surface:#fff;--text:#17243a;--muted:#64748b;--line:#e2e8f0;--primary:#2457c5;--soft:#eaf0ff;--shadow:0 5px 18px rgba(22,40,75,.06)}
-[data-theme="dark"]{--bg:#101827;--surface:#182438;--text:#e7edf7;--muted:#a4b1c5;--line:#304057;--primary:#8bb2ff;--soft:#233858;--shadow:none}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
-.page{max-width:1250px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
-h1{font-size:clamp(22px,3vw,30px);margin:0 0 5px}.sub{font-size:13px;color:var(--muted)}
-.back{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 13px;text-decoration:none;color:var(--text);font-size:13px;font-weight:700}
-.hero{background:linear-gradient(115deg,#173b83,#2867d5);color:white;padding:20px;border-radius:15px;margin-bottom:22px}.hero small{opacity:.8;font-weight:700;letter-spacing:.08em}.hero h2{margin:8px 0 5px;font-size:21px}.hero p{margin:0;font-size:13px;opacity:.9}
-h3.section{font-size:16px;margin:22px 0 12px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-.module{display:block;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:17px;text-decoration:none;color:var(--text);box-shadow:var(--shadow);transition:.16s}
-.module:hover{border-color:var(--primary);transform:translateY(-2px)}.module-top{display:flex;align-items:center;gap:11px;margin-bottom:10px}
-.ico{width:39px;height:39px;border-radius:10px;background:var(--soft);color:var(--primary);display:grid;place-items:center;font-size:16px}
-.module strong{font-size:14px}.module p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}.open{display:block;color:var(--primary);font-size:12px;font-weight:700;margin-top:12px}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.page{padding:13px}.grid{grid-template-columns:1fr}.hero{padding:16px}}
+:root {
+  color-scheme: light dark;
+  --bg:#f3f6fc; --surface:#fff; --surface2:#f8faff;
+  --text:#17233b; --muted:#68758d; --border:#e3e9f3;
+  --shadow:0 8px 28px rgba(27,45,83,.07);
+  --accent:#405de6;
+}
+[data-theme="dark"], .dark, body.dark-mode {
+  --bg:#101827; --surface:#192438; --surface2:#202e44;
+  --text:#edf3ff; --muted:#a8b6cc; --border:#30415b;
+  --shadow:0 8px 28px rgba(0,0,0,.2);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif}
+.page{max-width:1440px;margin:auto;padding:28px 32px 48px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}
+.back{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--text);background:var(--surface);border:1px solid var(--border);padding:11px 16px;border-radius:11px;font-weight:700;font-size:13px;box-shadow:var(--shadow)}
+.back:hover{border-color:var(--accent);color:var(--accent)}
+.brand{font-size:12px;letter-spacing:1.5px;font-weight:800;color:var(--muted)}
+.hero{position:relative;overflow:hidden;border-radius:20px;padding:32px;color:#fff;background:linear-gradient(120deg,#172d68 0%,#3159c9 58%,#6575ed 100%);box-shadow:0 14px 35px rgba(48,79,177,.2)}
+.hero:after{content:"";position:absolute;width:260px;height:260px;border:42px solid rgba(255,255,255,.08);border-radius:50%;right:-65px;top:-105px}
+.eyebrow{font-size:11px;letter-spacing:2px;font-weight:800;text-transform:uppercase;opacity:.8}
+.hero h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:12px 0 10px;max-width:760px}
+.hero p{margin:0;max-width:720px;color:#e0e8ff;font-size:14px;line-height:1.7}
+.department{display:inline-flex;margin-top:20px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.14);font-size:12px;font-weight:700}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin:30px 2px 17px}
+.section-head h2{font-size:19px;margin:0 0 5px}
+.section-head p{font-size:12px;color:var(--muted);margin:0}
+.count{font-size:11px;font-weight:800;color:var(--accent);background:rgba(64,93,230,.1);padding:8px 11px;border-radius:20px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.module{position:relative;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:20px 19px 18px;box-shadow:var(--shadow);transition:transform .18s,border-color .18s}
+.module:hover{transform:translateY(-3px);border-color:var(--tone)}
+.module-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.icon{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:12px;background:var(--tint);color:var(--tone);font-size:21px}
+.number{margin-left:auto;color:var(--muted);font-size:11px;font-weight:800}
+.module h3{font-size:15px;margin:0 0 8px;line-height:1.35}
+.module p{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 13px}
+.module ul{padding:0 0 0 17px;margin:0;display:grid;gap:7px}
+.module li{font-size:12px;color:var(--text);line-height:1.45;padding-left:1px}
+.footer{margin-top:26px;padding:17px 19px;border:1px solid var(--border);border-radius:13px;background:var(--surface2);display:flex;align-items:flex-start;gap:12px}
+.footer-icon{font-size:20px}
+.footer strong{display:block;font-size:12px;margin-bottom:4px}
+.footer p{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
+.c1{--tone:#3974d8;--tint:#eaf2ff}.c2{--tone:#168b82;--tint:#e4f7f3}
+.c3{--tone:#8756ca;--tint:#f1eaff}.c4{--tone:#d17b24;--tint:#fff2e2}
+.c5{--tone:#287fa9;--tint:#e5f5fc}.c6{--tone:#c04d76;--tint:#ffedf3}
+.c7{--tone:#588b36;--tint:#edf7e5}.c8{--tone:#5364c9;--tint:#edf0ff}
+.c9{--tone:#bd7134;--tint:#fff0e5}.c10{--tone:#168b9b;--tint:#e5f8fa}
+.c11{--tone:#8b65ae;--tint:#f3eaff}.c12{--tone:#c05248;--tint:#ffefec}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#101827;--surface:#192438;--surface2:#202e44;--text:#edf3ff;--muted:#a8b6cc;--border:#30415b;--shadow:0 8px 28px rgba(0,0,0,.2)}
+  .icon{background:color-mix(in srgb,var(--tone) 20%,#192438)}
+}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.page{padding:23px}}
+@media(max-width:620px){
+ .page{padding:14px 13px 30px}.topbar{margin-bottom:15px}
+ .brand{font-size:10px}.back{padding:10px 12px;font-size:12px}
+ .hero{padding:24px 20px;border-radius:15px}.hero p{font-size:13px}
+ .section-head{margin-top:24px}.section-head h2{font-size:17px}
+ .grid{grid-template-columns:1fr;gap:11px}
+ .module{padding:17px}.module h3{font-size:14px}
+ .module li{font-size:12px}.footer{padding:14px}
+}
 </style>
 </head>
 <body>
 <main class="page">
-<header class="top">
-  <div><h1>Department Management & Governance</h1><div class="sub">Department leadership, decisions, coordination and accountability</div></div>
-  <a class="back" href="/sis/department-head"><i class="fa-solid fa-arrow-left"></i> Back to Dashboard</a>
-</header>
-<section class="hero">
-  <small>DEPARTMENT MANAGEMENT WORKSPACE</small>
-  <h2><%= departmentName %></h2>
-  <p>Choose a management function to open its workspace, create records and follow up actions.</p>
-</section>
-<h3 class="section">Management & Governance Functions</h3>
-<div class="grid">
-  <a class="module" href="/sis/department-head/management/tasks"><div class="module-top"><span class="ico"><i class="fa-solid fa-list-check"></i></span><strong>Tasks & Actions</strong></div><p>Create tasks, assign responsibility, set deadlines and track completion.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
-  <a class="module" href="/sis/department-head/management/decisions"><div class="module-top"><span class="ico"><i class="fa-solid fa-stamp"></i></span><strong>Decisions & Approvals</strong></div><p>Record decisions, recommendations, review outcomes and approval follow-up.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
-  <a class="module" href="/sis/department-head/management/staff"><div class="module-top"><span class="ico"><i class="fa-solid fa-users-gear"></i></span><strong>Staff Responsibilities</strong></div><p>Assign staff duties, identify responsible persons and monitor delivery.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
-  <a class="module" href="/sis/department-head/management/academic"><div class="module-top"><span class="ico"><i class="fa-solid fa-graduation-cap"></i></span><strong>Academic Coordination</strong></div><p>Track programme, curriculum, teaching, examination and quality matters.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
-  <a class="module" href="/sis/department-head/management/meetings"><div class="module-top"><span class="ico"><i class="fa-solid fa-people-group"></i></span><strong>Meetings & Committees</strong></div><p>Record meetings, agendas, minutes, resolutions and follow-up actions.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
-  <a class="module" href="/sis/department-head/management/reports"><div class="module-top"><span class="ico"><i class="fa-solid fa-file-signature"></i></span><strong>Reports & Recommendations</strong></div><p>Prepare departmental reports and record recommendations for the Dean.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
-  <a class="module" href="/sis/department-head/management/directives"><div class="module-top"><span class="ico"><i class="fa-solid fa-bullhorn"></i></span><strong>Directives & Communication</strong></div><p>Record official directives, communications and response follow-up.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
-  <a class="module" href="/sis/department-head/management/compliance"><div class="module-top"><span class="ico"><i class="fa-solid fa-shield-halved"></i></span><strong>Compliance & Accountability</strong></div><p>Track compliance issues, corrective actions, deadlines and outcomes.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
-  <a class="module" href="/sis/department-head/management/escalations"><div class="module-top"><span class="ico"><i class="fa-solid fa-arrow-up-right-dots"></i></span><strong>Dean Escalations</strong></div><p>Record matters requiring Dean review and track their submission status.</p><span class="open">Open workspace <i class="fa-solid fa-arrow-right"></i></span></a>
-</div>
+  <div class="topbar">
+    <a class="back" href="/sis/department-head">← Back to Dashboard</a>
+    <div class="brand">LUXMIND · ACADEMIC GOVERNANCE</div>
+  </div>
+
+  <header class="hero">
+    <div class="eyebrow">Department Head · Executive Workspace</div>
+    <h1>Department Management &amp; Governance</h1>
+    <p>Oversee departmental academic operations, staff, students, resources, quality assurance and institutional responsibilities through one coordinated management workspace.</p>
+    <div class="department">▦ &nbsp; <%= typeof departmentName !== 'undefined' && departmentName ? departmentName : 'Department Workspace' %></div>
+  </header>
+
+  <div class="section-head">
+    <div>
+      <h2>Department Responsibilities</h2>
+      <p>Core functions under the Department Head's leadership and delegated authority.</p>
+    </div>
+    <span class="count">12 MANAGEMENT AREAS</span>
+  </div>
+
+  <section class="grid">
+    <article class="module c1">
+      <div class="module-top"><div class="icon">▦</div><span class="number">01</span></div>
+      <h3>Department Overview</h3>
+      <p>Monitor the department's overall structure, operations and performance.</p>
+      <ul><li>Department profile and organisational structure</li><li>Programmes and student enrolment</li><li>Staffing and academic capacity</li><li>Performance indicators and pending matters</li></ul>
+    </article>
+
+    <article class="module c2">
+      <div class="module-top"><div class="icon">🎓</div><span class="number">02</span></div>
+      <h3>Academic Administration</h3>
+      <p>Coordinate programme delivery and academic activities.</p>
+      <ul><li>Programme and curriculum oversight</li><li>Course allocation and teaching coverage</li><li>Semester and examination planning</li><li>Academic progress monitoring</li></ul>
+    </article>
+
+    <article class="module c3">
+      <div class="module-top"><div class="icon">👥</div><span class="number">03</span></div>
+      <h3>Staff Management</h3>
+      <p>Coordinate departmental personnel and teaching responsibilities.</p>
+      <ul><li>Department staff directory</li><li>Staff responsibilities and workload</li><li>Teaching assignments</li><li>Performance, leave and absence coordination</li></ul>
+    </article>
+
+    <article class="module c4">
+      <div class="module-top"><div class="icon">🧑‍🎓</div><span class="number">04</span></div>
+      <h3>Student Affairs &amp; Support</h3>
+      <p>Oversee student support and departmental academic concerns.</p>
+      <ul><li>Student academic concerns and complaints</li><li>Academic advising coordination</li><li>At-risk student follow-up</li><li>Progression and retention monitoring</li></ul>
+    </article>
+
+    <article class="module c5">
+      <div class="module-top"><div class="icon">🗓️</div><span class="number">05</span></div>
+      <h3>Meetings &amp; Committees</h3>
+      <p>Organise departmental governance and follow through on decisions.</p>
+      <ul><li>Department meeting schedules</li><li>Committee membership and agendas</li><li>Meeting minutes and resolutions</li><li>Assigned action tracking</li></ul>
+    </article>
+
+    <article class="module c6">
+      <div class="module-top"><div class="icon">⚖️</div><span class="number">06</span></div>
+      <h3>Decisions &amp; Approvals</h3>
+      <p>Review requests and make decisions within delegated authority.</p>
+      <ul><li>Review departmental requests</li><li>Approve authorised departmental matters</li><li>Recommend cases to the Dean</li><li>Return incomplete submissions and track decisions</li></ul>
+    </article>
+
+    <article class="module c7">
+      <div class="module-top"><div class="icon">💼</div><span class="number">07</span></div>
+      <h3>Budget &amp; Resources</h3>
+      <p>Identify resource needs and coordinate departmental requests.</p>
+      <ul><li>Department resource requirements</li><li>Budget proposals and justifications</li><li>Approved allocation monitoring</li><li>Equipment and supply requests</li></ul>
+    </article>
+
+    <article class="module c8">
+      <div class="module-top"><div class="icon">📊</div><span class="number">08</span></div>
+      <h3>Reports &amp; Performance</h3>
+      <p>Measure departmental outcomes and report institutional performance.</p>
+      <ul><li>Academic performance reports</li><li>Staff workload reports</li><li>Student statistics and trends</li><li>Semester and annual reports</li></ul>
+    </article>
+
+    <article class="module c9">
+      <div class="module-top"><div class="icon">📢</div><span class="number">09</span></div>
+      <h3>Directives &amp; Communication</h3>
+      <p>Coordinate official instructions and communication within the department.</p>
+      <ul><li>Receive Dean's directives</li><li>Issue authorised departmental instructions</li><li>Communicate with department staff</li><li>Track acknowledgements and responses</li></ul>
+    </article>
+
+    <article class="module c10">
+      <div class="module-top"><div class="icon">✓</div><span class="number">10</span></div>
+      <h3>Quality Assurance &amp; Accreditation</h3>
+      <p>Maintain academic standards and evidence of programme quality.</p>
+      <ul><li>Curriculum quality reviews</li><li>Accreditation evidence and documentation</li><li>Department evaluation</li><li>Corrective actions and compliance monitoring</li></ul>
+    </article>
+
+    <article class="module c11">
+      <div class="module-top"><div class="icon">🔬</div><span class="number">11</span></div>
+      <h3>Research &amp; Innovation</h3>
+      <p>Support research activity and academic collaboration.</p>
+      <ul><li>Research activities and projects</li><li>Publications and academic output</li><li>Research collaboration</li><li>Innovation initiatives</li></ul>
+    </article>
+
+    <article class="module c12">
+      <div class="module-top"><div class="icon">🏛️</div><span class="number">12</span></div>
+      <h3>Dean's Office &amp; Escalations</h3>
+      <p>Maintain formal accountability and communication with the Dean.</p>
+      <ul><li>Submit formal departmental reports</li><li>Escalate matters requiring intervention</li><li>Request institutional decisions</li><li>Track Dean's responses and instructions</li></ul>
+    </article>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-icon">🔐</div>
+    <div>
+      <strong>Governance, authority &amp; accountability</strong>
+      <p>The Department Head operates within delegated authority. Matters reserved for the Dean, Registrar, Finance or other authorised offices must be submitted to those offices for decision. Departmental actions and approvals should retain an auditable record.</p>
+    </div>
+  </footer>
 </main>
 </body>
 </html>

@@ -1,0 +1,9 @@
+<% const { inbox } = contentData; %>
+<div class="content-heading"><div><div class="eyebrow">COMMUNICATION</div><h2>Inbox</h2><p>Messages sent to you across the university.</p></div><a href="/sis/directorate-portal/communication/compose" class="term-chip" style="cursor:pointer">+ Compose</a></div>
+<div class="panel">
+  <% if (!inbox.length) { %><div class="empty-state">No messages yet.</div><% } else { %>
+  <table class="data-table"><thead><tr><th>From</th><th>Subject</th><th>Received</th><th>Status</th></tr></thead><tbody>
+  <% inbox.forEach(m => { %><tr><td style="color:var(--muted);font-size:11px"><%= m.sender_name %></td><td><a href="/sis/directorate-portal/communication/message/<%= m.id %>" style="color:var(--text);font-weight:800;font-size:12px"><%= m.subject || '(no subject)' %></a></td><td><%= new Date(m.created_at).toLocaleString() %></td><td><span class="status-pill"><%= Number(m.is_read) ? 'read' : 'unread' %></span></td></tr><% }) %>
+  </tbody></table>
+  <% } %>
+</div>

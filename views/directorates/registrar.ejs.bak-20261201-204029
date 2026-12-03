@@ -1,0 +1,42 @@
+<div class="content-heading">
+  <div>
+    <div class="eyebrow">Registrar's Office</div>
+    <h2>Director Dashboard</h2>
+    <p>Student records, registration, transcripts and graduation for your office.</p>
+  </div>
+  <div class="term-chip">Current term</div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Total Students</div><div class="kpi-value"><%= safeCount(contentData.totalStudents) %></div><div class="kpi-note">On register</div></div>
+  <div class="kpi-card"><div class="kpi-label">Active Registrations</div><div class="kpi-value"><%= safeCount(contentData.activeRegistrations) %></div><div class="kpi-note">This term</div></div>
+  <div class="kpi-card"><div class="kpi-label">Transcript Requests</div><div class="kpi-value"><%= safeCount(contentData.transcriptRequests) %></div><div class="kpi-note">Pending</div></div>
+  <div class="kpi-card"><div class="kpi-label">Pending Graduations</div><div class="kpi-value"><%= safeCount(contentData.pendingGraduations) %></div><div class="kpi-note">Awaiting review</div></div>
+</div>
+
+<div class="panel">
+  <h3>Recent Applications</h3>
+  <% if (contentData.recentApplications && contentData.recentApplications.length) { %>
+    <table class="data-table"><thead><tr><th>Applicant</th><th>Programme</th><th>Status</th></tr></thead><tbody>
+    <% contentData.recentApplications.forEach(a => { %><tr><td><%= a.name %></td><td><%= a.programme %></td><td><span class="status-pill"><%= a.status %></span></td></tr><% }) %>
+    </tbody></table>
+  <% } else { %><div class="empty-state">No recent applications.</div><% } %>
+</div>
+
+<div class="panel">
+  <h3>Pending Transcripts</h3>
+  <% if (contentData.pendingTranscripts && contentData.pendingTranscripts.length) { %>
+    <table class="data-table"><thead><tr><th>Student</th><th>Requested</th><th>Status</th></tr></thead><tbody>
+    <% contentData.pendingTranscripts.forEach(t => { %><tr><td><%= t.student %></td><td><%= t.requested %></td><td><span class="status-pill"><%= t.status %></span></td></tr><% }) %>
+    </tbody></table>
+  <% } else { %><div class="empty-state">No pending transcript requests.</div><% } %>
+</div>
+
+<div class="panel">
+  <h3>Graduation Pipeline</h3>
+  <% if (contentData.graduationPipeline && contentData.graduationPipeline.length) { %>
+    <table class="data-table"><thead><tr><th>Student</th><th>Programme</th><th>Stage</th></tr></thead><tbody>
+    <% contentData.graduationPipeline.forEach(g => { %><tr><td><%= g.student %></td><td><%= g.programme %></td><td><span class="status-pill"><%= g.stage %></span></td></tr><% }) %>
+    </tbody></table>
+  <% } else { %><div class="empty-state">No students in the graduation pipeline.</div><% } %>
+</div>

@@ -86,6 +86,12 @@
       <div class="alert-success"><i class="fas fa-check-circle"></i> <%= flash.success[0] %></div>
     <% } %>
 
+    <% if (flash.error && flash.error.length > 0) { %>
+      <div style="background:#fee2e2;color:#991b1b;padding:1rem;border-radius:10px;margin-bottom:1.5rem;font-weight:700;">
+        <i class="fas fa-exclamation-circle"></i> <%= flash.error[0] %>
+      </div>
+    <% } %>
+
     <div class="announcement-list">
       <% if (announcements.length === 0) { %>
         <div style="background:#fff; padding: 2rem; border-radius: 1rem; color:#64748b;">You have not posted any announcements yet.</div>

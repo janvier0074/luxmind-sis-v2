@@ -1,0 +1,9 @@
+<% const { pipeline } = contentData; %>
+<div class="content-heading"><div><div class="eyebrow">REGISTRAR · GRADUATION</div><h2>Graduation Pipeline</h2><p>Active students not yet graduated.</p></div></div>
+<div class="panel">
+  <% if (!pipeline.length) { %><div class="empty-state">No students in the pipeline.</div><% } else { %>
+  <table class="data-table"><thead><tr><th>Student</th><th>Admission</th><th>Semester</th></tr></thead><tbody>
+  <% pipeline.forEach(g => { %><tr><td><%= g.student %></td><td><%= g.admission_number || '—' %></td><td><%= g.current_semester || '—' %></td></tr><% }) %>
+  </tbody></table>
+  <% } %>
+</div>

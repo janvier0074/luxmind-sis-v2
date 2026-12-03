@@ -1,0 +1,11 @@
+<% const { transcripts } = contentData; %>
+<div class="content-heading"><div><div class="eyebrow">REGISTRAR · TRANSCRIPTS</div><h2>Transcript Requests</h2><p>Approve pending transcript requests.</p></div></div>
+<div class="panel">
+  <% if (!transcripts.length) { %><div class="empty-state">No transcript requests.</div><% } else { %>
+  <table class="data-table"><thead><tr><th>Student</th><th>Type</th><th>Requested</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  <% transcripts.forEach(t => { %><tr><td><%= t.student %></td><td><%= t.document_type %></td><td><%= new Date(t.requested_at).toLocaleDateString() %></td><td><span class="status-pill"><%= t.status %></span></td><td>
+    <% if (t.status === 'pending') { %><form method="POST" action="/sis/directorate-portal/registrar/transcripts/<%= t.id %>/approve" style="display:inline"><button type="submit" class="status-pill" style="border:0;cursor:pointer;background:var(--green-soft);color:var(--green)">Approve</button></form><% } else { %>—<% } %>
+  </td></tr><% }) %>
+  </tbody></table>
+  <% } %>
+</div>

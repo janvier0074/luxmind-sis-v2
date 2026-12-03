@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Growth & Finance | LuxMind University</title>
+  <style>
+    :root{--bg:#f2f5f9;--surface:#fff;--surface-2:#f7f9fc;--surface-3:#edf2f7;--text:#172b45;--muted:#64748b;--line:#dce4ee;--navy:#173b63;--navy-2:#214f7c;--teal:#159b91;--teal-soft:#e4f5f2;--blue-soft:#eaf2fb;--amber:#a96a13;--amber-soft:#fff4df;--red:#b64141;--red-soft:#fff0f0;--green:#16815e;--green-soft:#e7f6ef;--radius:16px;}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.5}
+    a{color:inherit;text-decoration:none}
+    .university-header{background:linear-gradient(110deg,#102d4d,#1d4d78);color:#fff;text-align:center;padding:10px 20px}
+    .university-name{font-size:22px;font-weight:850;letter-spacing:.12em}
+    .university-subtitle{font-size:10px;font-weight:700;letter-spacing:.17em;color:#d5e5f4;margin-top:2px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--line);gap:16px}
+    .btn-back{display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;border:1px solid var(--navy)}
+    .btn-back:hover{background:var(--navy-2)}
+    .btn-back svg{width:16px;height:16px}
+    .page-header{padding:30px 24px 20px;max-width:1200px;margin:0 auto}
+    .page-header h1{margin:0;font-size:28px;color:var(--navy)}
+    .page-header p{margin:6px 0 0;color:var(--muted)}
+    .main-content{padding:0 24px 40px;max-width:1200px;margin:0 auto}
+    .flash{margin:16px 0;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600}
+    .flash-success{background:var(--green-soft);color:var(--green);border:1px solid var(--green)}
+    .flash-error{background:var(--red-soft);color:var(--red);border:1px solid var(--red)}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:24px}
+    .kpi-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+    .kpi-label{font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:800;letter-spacing:.05em}
+    .kpi-value{font-size:28px;font-weight:850;color:var(--navy);margin-top:6px}
+    .kpi-value.negative{color:var(--red)}
+    .kpi-value.positive{color:var(--green)}
+    .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:12px}
+    .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px}
+    .card-title{font-size:15px;font-weight:800;color:var(--navy)}
+    .meta{display:flex;gap:16px;font-size:12px;color:var(--muted);margin:8px 0}
+    .actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+    .btn-sm{padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;border:1px solid transparent;cursor:pointer}
+    .btn-primary{background:var(--teal);color:#fff}
+    .btn-primary:hover{background:#117f77}
+    .section-title{font-size:13px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.08em;margin:24px 0 12px}
+    .bar{height:10px;background:var(--surface-3);border-radius:99px;overflow:hidden;margin-top:8px}
+    .bar-fill{height:100%;background:var(--teal);border-radius:99px}
+  </style>
+</head>
+<body>
+  <div class="university-header">
+    <div class="university-name">LUXMIND UNIVERSITY</div>
+    <div class="university-subtitle">INSTITUTIONAL INFORMATION & MANAGEMENT SYSTEM</div>
+  </div>
+  <div class="topbar">
+    <a href="/sis/rectorate-portal" class="btn-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <span>Back to Dashboard</span>
+    </a>
+    <div style="font-weight:800;color:var(--navy);font-size:14px">Growth & Finance</div>
+  </div>
+  <div class="page-header">
+    <h1>Growth & Financial Sustainability</h1>
+    <p>Live enrollment trends, revenue vs expenses, and budget allocations by category.</p>
+  </div>
+  <div class="main-content">
+    <% if (typeof flashMessage !== "undefined" && flashMessage) { %>
+      <div class="flash flash-success">✓ <%= flashMessage %></div>
+    <% } %>
+    <% if (typeof errorMessage !== "undefined" && errorMessage) { %>
+      <div class="flash flash-error">✗ <%= errorMessage %></div>
+    <% } %>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value positive"><%= Number(revenue).toLocaleString() %> <span style="font-size:14px;color:var(--muted)">BIF</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Expenses</div>
+        <div class="kpi-value negative"><%= Number(expenses).toLocaleString() %> <span style="font-size:14px;color:var(--muted)">BIF</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Net Funds</div>
+        <div class="kpi-value <%= net >= 0 ? "positive" : "negative" %>"><%= Number(net).toLocaleString() %> <span style="font-size:14px;color:var(--muted)">BIF</span></div>
+      </div>
+    </div>
+
+    <div class="section-title">Budget Allocation by Category (Live)</div>
+    <% if (budgets.length === 0) { %>
+      <div style="padding:40px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:14px">No expenses recorded yet.</div>
+    <% } else { %>
+      <% budgets.forEach(b => { 
+           const totalExp = budgets.reduce((s,x)=>s+Number(x.spent),0);
+           const pct = totalExp > 0 ? Math.round((Number(b.spent) / totalExp) * 100) : 0;
+      %>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><%= b.category %></div>
+            <div style="font-size:13px;font-weight:800;color:var(--navy)"><%= Number(b.spent).toLocaleString() %> BIF (<%= pct %>%)</div>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width:<%= pct %>%"></div></div>
+          <div class="actions" style="margin-top:12px">
+            <a href="/sis/rectorate-portal/growth/reallocate/<%= encodeURIComponent(b.category) %>" class="btn-sm btn-primary">Reallocate +10% Budget</a>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+
+    <div class="section-title">Enrollment Trend by Year</div>
+    <% if (enrollment.length === 0) { %>
+      <div style="padding:40px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:14px">No enrollment records yet.</div>
+    <% } else { %>
+      <% enrollment.forEach(e => { %>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Year <%= e.year %></div>
+            <div style="font-size:13px;font-weight:800;color:var(--navy)"><%= e.count %> students</div>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</body>
+</html>

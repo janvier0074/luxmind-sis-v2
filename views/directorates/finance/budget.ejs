@@ -1,0 +1,17 @@
+
+<% 
+  const data = (typeof contentData !== 'undefined' && contentData) ? contentData : {};
+  const fmt = (typeof fmt !== 'undefined') ? fmt : (n) => Number(n || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  const fees = data.fees || [];
+%>
+<% const { fees, fmt } = contentData; %>
+<div class="content-heading">
+  <div><div class="eyebrow">FINANCE · BUDGET & FEES</div><h2>Fee Structure</h2><p>Program fees by semester.</p></div>
+  <a href="/sis/directorate-portal" class="term-chip">← Dashboard</a>
+</div>
+<div class="panel">
+  <% if (!fees.length) { %><div class="empty-state">No fee structure defined.</div><% } else { %>
+  <table class="data-table"><thead><tr><th>Program</th><th>Semester</th><th>Amount</th></tr></thead><tbody>
+  <% fees.forEach(f => { %><tr><td><%= f.program %></td><td><%= f.semester %></td><td><%= fmt(f.amount) %></td></tr><% }) %></tbody></table>
+  <% } %>
+</div>

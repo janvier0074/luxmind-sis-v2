@@ -613,7 +613,7 @@
 
           <% inbox.forEach(msg => { %>
 
-            <article class="msg-card <%= msg.is_read ? '' : 'unread' %>">
+            <article class="msg-card <%= msg.direction === 'received' && !msg.is_read ? 'unread' : '' %>">
 
               <div class="msg-header">
                 <div>
@@ -623,13 +623,21 @@
                 </div>
 
                 <div class="msg-labels">
-                  <% if (!msg.is_read) { %>
+                  <% if (msg.direction === 'received' && !msg.is_read) { %>
                     <span class="unread-label">NEW</span>
                   <% } %>
 
                   <span class="msg-sender">
                     <i class="fas fa-user-tie"></i>
-                    <%= msg.sender_name || ('Account #' + msg.sender_id) %>
+                    <% if (msg.direction === 'sent') { %>
+                      You → <%= msg.recipient_name || ('Account #' + msg.receiver_id) %>
+                    <% } else { %>
+                      <%= msg.sender_name || ('Account #' + msg.sender_id) %> → You
+                    <% } %>
+                  </span>
+
+                  <span class="unread-label" style="background:#edf4fa;color:#245b8f;">
+                    <%= msg.direction === 'sent' ? 'SENT' : 'RECEIVED' %>
                   </span>
                 </div>
               </div>
@@ -641,48 +649,50 @@
                 <%= msg.created_at ? new Date(msg.created_at).toLocaleString() : 'Date unavailable' %>
               </div>
 
-              <div class="reply-section">
+              <% if (msg.direction === 'received') { %>
+                <div class="reply-section">
 
-                <div class="reply-title">
-                  <i class="fas fa-reply"></i>
-                  Reply to this message
-                </div>
-
-                <form
-                  method="POST"
-                  action="/sis/my/messages/reply"
-                  class="reply-box"
-                >
-
-                  <input
-                    type="hidden"
-                    name="receiver_id"
-                    value="<%= msg.sender_id %>"
-                  >
-
-                  <input
-                    type="hidden"
-                    name="subject"
-                    value="<%= msg.subject || '' %>"
-                  >
-
-                  <textarea
-                    name="body"
-                    class="reply-input"
-                    placeholder="Write your reply here..."
-                    maxlength="5000"
-                    required
-                  ></textarea>
-
-                  <div class="reply-actions">
-                    <button type="submit" class="btn-reply">
-                      <i class="fas fa-paper-plane"></i>
-                      Send Reply
-                    </button>
+                  <div class="reply-title">
+                    <i class="fas fa-reply"></i>
+                    Reply to this message
                   </div>
 
-                </form>
-              </div>
+                  <form
+                    method="POST"
+                    action="/sis/my/messages/reply"
+                    class="reply-box"
+                  >
+
+                    <input
+                      type="hidden"
+                      name="receiver_id"
+                      value="<%= msg.sender_id %>"
+                    >
+
+                    <input
+                      type="hidden"
+                      name="subject"
+                      value="<%= msg.subject || '' %>"
+                    >
+
+                    <textarea
+                      name="body"
+                      class="reply-input"
+                      placeholder="Write your reply here..."
+                      maxlength="5000"
+                      required
+                    ></textarea>
+
+                    <div class="reply-actions">
+                      <button type="submit" class="btn-reply">
+                        <i class="fas fa-paper-plane"></i>
+                        Send Reply
+                      </button>
+                    </div>
+
+                  </form>
+                </div>
+              <% } %>
 
             </article>
 

@@ -1,0 +1,17 @@
+
+<% 
+  const data = (typeof contentData !== 'undefined' && contentData) ? contentData : {};
+  const fmt = (typeof fmt !== 'undefined') ? fmt : (n) => Number(n || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  const payments = data.payments || [];
+%>
+<% const { payments, fmt } = contentData; %>
+<div class="content-heading">
+  <div><div class="eyebrow">FINANCE · PAYMENTS</div><h2>Payments Ledger</h2><p>All recorded student payments.</p></div>
+  <a href="/sis/directorate-portal" class="term-chip">← Dashboard</a>
+</div>
+<div class="panel">
+  <% if (!payments.length) { %><div class="empty-state">No payments recorded.</div><% } else { %>
+  <table class="data-table"><thead><tr><th>Student</th><th>Amount</th><th>Date</th></tr></thead><tbody>
+  <% payments.forEach(p => { %><tr><td><%= p.student %></td><td><%= fmt(p.amount) %></td><td><%= new Date(p.paid_at).toLocaleString() %></td></tr><% }) %></tbody></table>
+  <% } %>
+</div>

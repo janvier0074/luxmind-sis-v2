@@ -1,0 +1,13 @@
+<% const { students, q } = contentData; %>
+<div class="content-heading"><div><div class="eyebrow">REGISTRAR · STUDENT RECORDS</div><h2>Students</h2><p>Search and review student records.</p></div></div>
+<div class="panel">
+  <form method="GET" action="/sis/directorate-portal/registrar/students" style="display:flex;gap:8px;margin-bottom:12px;">
+    <input name="q" value="<%= q %>" placeholder="Name or admission number" style="flex:1;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text)">
+    <button type="submit" class="term-chip" style="cursor:pointer">Search</button>
+  </form>
+  <% if (!students.length) { %><div class="empty-state">No students match.</div><% } else { %>
+  <table class="data-table"><thead><tr><th>Name</th><th>Admission</th><th>Semester</th><th>Status</th></tr></thead><tbody>
+  <% students.forEach(s => { %><tr><td><%= s.full_name %></td><td><%= s.admission_number || '—' %></td><td><%= s.current_semester || '—' %></td><td><span class="status-pill"><%= s.is_graduated ? 'graduated' : s.status %></span></td></tr><% }) %>
+  </tbody></table>
+  <% } %>
+</div>

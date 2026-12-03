@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="<%= typeof locale !== 'undefined' ? locale : 'en' %>" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rectorate Dashboard | LuxMind</title>
+<style>
+:root{--bg:#f2f5fa;--surface:#fff;--soft:#f6f8fc;--text:#18283e;--muted:#718096;--line:#e2e8f0;--brand:#173d6b;--accent:#c49a52;--shadow:0 12px 32px #152d4d0b;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+html[data-theme=dark]{color-scheme:dark;--bg:#0d1522;--surface:#151f2e;--soft:#1b293b;--text:#edf3fb;--muted:#a4b2c5;--line:#2a3a50;--brand:#9dc3ef;--accent:#e0b96e;--shadow:0 12px 32px #0003}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);min-height:100vh}a{color:inherit;text-decoration:none}button,select{font:inherit}
+.app{min-height:100vh;display:grid;grid-template-columns:270px minmax(0,1fr)}
+.sidebar{background:var(--surface);border-right:1px solid var(--line);padding:24px 17px;display:flex;flex-direction:column;gap:23px;min-height:100vh}
+.brand{display:flex;align-items:center;gap:12px;padding:0 7px}.logo{width:43px;height:43px;border-radius:13px;background:linear-gradient(145deg,#173d6b,#285b91);color:white;display:grid;place-items:center;font-weight:900;letter-spacing:-1px;box-shadow:0 6px 15px #173d6b30}.brand strong{display:block;font-size:16px;letter-spacing:.01em}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.workspace{padding:13px 14px;background:var(--soft);border:1px solid var(--line);border-radius:12px}.workspace small,.nav-label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.13em;text-transform:uppercase}.workspace strong{display:block;font-size:12px;margin-top:6px}
+.nav-group{display:grid;gap:6px}.nav-label{padding:0 10px;margin:5px 0 3px}.nav{display:grid;gap:4px}.nav a{display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:9px;color:var(--muted);font-size:12px;font-weight:650;transition:.18s}.nav a:hover,.nav a.active{background:var(--soft);color:var(--text)}.nav a.active{box-shadow:inset 3px 0 var(--accent)}.nav-icon{width:19px;text-align:center;font-size:15px}
+.sidebar-foot{margin-top:auto;border-top:1px solid var(--line);padding:15px 7px 0;color:var(--muted);font-size:10px;line-height:1.7}
+.main{padding:24px clamp(16px,3vw,42px) 40px;min-width:0}.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:35px}.crumb{font-size:12px;color:var(--muted)}.actions{display:flex;align-items:center;gap:9px}.icon-btn{position:relative;width:39px;height:39px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);cursor:pointer;display:grid;place-items:center}.icon-btn:hover{border-color:var(--accent)}.lang-select{height:39px;max-width:118px;padding:0 9px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font-size:11px}
+.user{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 5px;background:var(--surface);border:1px solid var(--line);border-radius:12px}.avatar{width:31px;height:31px;border-radius:9px;background:#dce8f6;color:#173d6b;display:grid;place-items:center;font-size:12px;font-weight:850}.user strong{font-size:11px;display:block}.user small{font-size:10px;color:var(--muted)}
+.notification-wrap{position:relative}.notif-dropdown{display:none;position:absolute;right:0;top:47px;width:min(350px,calc(100vw - 28px));max-height:420px;overflow:auto;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:0 14px 40px #0002;z-index:30}.notif-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}.notif-head strong{font-size:12px}.notif-head button{border:0;background:transparent;color:var(--brand);font-size:10px;font-weight:750;cursor:pointer}.notif-item{padding:10px;margin-top:8px;border:1px solid var(--line);border-radius:9px;background:var(--soft);cursor:pointer}.notif-item.unread{border-color:var(--accent)}.notif-item strong{display:block;font-size:11px;margin-bottom:4px}.notif-item p{font-size:10px;color:var(--muted);line-height:1.5;margin:0}.notif-item time{display:block;font-size:9px;color:var(--muted);margin-top:6px}.notif-empty{padding:18px 8px;text-align:center;color:var(--muted);font-size:11px}
+.eyebrow{font-size:10px;color:var(--brand);font-weight:850;letter-spacing:.16em;text-transform:uppercase}.hero{padding:29px 30px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(120deg,var(--surface),var(--soft));box-shadow:var(--shadow);position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:210px;height:210px;border:1px solid var(--line);border-radius:50%;right:-70px;top:-95px;box-shadow:0 0 0 25px var(--soft),0 0 0 50px var(--surface);opacity:.7}.hero h1{font-size:clamp(25px,3vw,36px);letter-spacing:-.045em;margin:11px 0 8px;position:relative;z-index:1}.hero p{font-size:13px;line-height:1.7;color:var(--muted);max-width:690px;margin:0;position:relative;z-index:1}.hero-meta{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:20px;position:relative;z-index:1}.meta-chip{font-size:10px;padding:7px 10px;border:1px solid var(--line);border-radius:30px;background:var(--surface);color:var(--muted)}
+.section-title{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:29px 0 13px}.section-title h2{font-size:15px;margin:0}.section-title p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.status-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:var(--shadow);min-width:0}.status-card .label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.1em;text-transform:uppercase}.status-card .value{font-size:17px;font-weight:800;margin:11px 0 5px;overflow-wrap:anywhere}.status-card .note{font-size:10px;color:var(--muted);line-height:1.5}
+.notice{display:flex;gap:13px;padding:16px;border:1px solid #c49a5266;background:#c49a5215;border-radius:13px;margin-top:18px}.notice-icon{font-size:19px}.notice h2{font-size:13px;margin:0 0 5px}.notice p{font-size:11px;line-height:1.65;color:var(--muted);margin:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}.record-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:11px}.record-row:last-child{border:0}.record-row span{color:var(--muted)}.record-row strong{text-align:right;overflow-wrap:anywhere}.empty{padding:18px;text-align:center;border:1px dashed var(--line);border-radius:11px;color:var(--muted);font-size:11px;line-height:1.7}
+.executive-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:14px}
+.executive-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0;box-shadow:var(--shadow)}
+.executive-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.executive-card h3{font-size:12px;margin:0}
+.executive-number{font-size:25px;font-weight:850;letter-spacing:-.04em;margin:13px 0 3px}
+.executive-caption{font-size:10px;color:var(--muted)}
+.executive-breakdown{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.executive-chip{font-size:9px;padding:5px 8px;border:1px solid var(--line);border-radius:20px;color:var(--muted)}
+.executive-list{display:grid;gap:9px;margin-top:13px}
+.executive-item{padding:11px 0;border-top:1px solid var(--line);min-width:0}
+.executive-item strong{display:block;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.executive-item p{font-size:10px;line-height:1.55;color:var(--muted);margin:4px 0 0;overflow-wrap:anywhere}
+.executive-item small{display:block;font-size:9px;color:var(--muted);margin-top:5px}
+.executive-section{margin-top:25px}
+.executive-section .section-title{margin-top:0}
+@media(max-width:1000px){.executive-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.executive-grid{grid-template-columns:1fr}}
+
+.footer{border-top:1px solid var(--line);margin-top:32px;padding-top:15px;display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:10px}
+@media(max-width:1000px){.app{grid-template-columns:235px minmax(0,1fr)}.status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.app{display:block}.sidebar{min-height:0;padding:13px;border:0;border-bottom:1px solid var(--line);gap:13px}.workspace,.sidebar-foot{display:none}.nav-group{gap:4px}.nav-label{margin:2px 0}.nav{display:flex;overflow-x:auto;padding-bottom:3px}.nav a{white-space:nowrap;flex:0 0 auto}.main{padding:17px 13px 30px}.topbar{margin-bottom:20px}.crumb{display:none}.actions{gap:5px}.lang-select{max-width:90px}.user small{display:none}.hero{padding:22px 18px}.hero:after{opacity:.25}.status-grid{grid-template-columns:1fr 1fr}.footer{display:block;line-height:1.8}.notif-dropdown{position:fixed;top:70px;right:10px}}
+@media(max-width:390px){.status-grid{grid-template-columns:1fr}.user strong{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+</style>
+<script>
+(function(){try{const t=localStorage.getItem('luxmind-rectorate-portal-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}})();
+</script>
+</head>
+<body>
+<%
+const appointment=appointments&&appointments.length?appointments[0]:null;
+const displayName=user&&(user.full_name||user.name||user.username)||'Rectorate account';
+const initials=String(displayName).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'R';
+const hour=new Date().getHours();
+const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+const executive=executiveOverview||{};
+const senate=executive.senateRequests||{total:0,pending:0,recent:[]};
+const directives=executive.directives||{total:0,recent:[]};
+const tasks=executive.tasks||{total:0,open:0,overdue:0,completed:0,recent:[]};
+
+const taskLinks=[
+ {group:'Executive office',items:[
+  ['Executive overview','/sis/rectorate-portal','⌂'],
+  ['Executive tasks','/sis/rectorate-portal/tasks','✓'],
+  ['Governance','/sis/rectorate-portal/governance','◇'],
+  ['Decisions & directives','/sis/rectorate-portal/decisions','▤']
+ ]},
+ {group:'Institutional oversight',items:[
+  ['Vice Rector portfolios','/sis/rectorate-portal/vice-rectors','▥'],
+  ['Directorate oversight','/sis/rectorate-portal/directorates','◎'],
+  ['Secretariat','/sis/rectorate-portal/secretariat','▧']
+ ]},
+ {group:'Coordination & records',items:[
+  ['Meetings & calendar','/sis/rectorate-portal/meetings','▦'],
+  ['Reports','/sis/rectorate-portal/reports','▤'],
+  ['Correspondence','/sis/rectorate-portal/correspondence','✉']
+ ]},
+ {group:'Administration',items:[
+  ['Portal settings','/sis/rectorate-portal/settings','⚙']
+ ]}
+];
+%>
+<div class="app">
+<aside class="sidebar">
+ <a class="brand" href="/sis/rectorate-portal"><span class="logo">LM</span><span><strong>LuxMind</strong><small>Rectorate Portal</small></span></a>
+ <div class="workspace"><small>Institutional workspace</small><strong>University Executive Office</strong></div>
+ <% taskLinks.forEach((group,index)=>{ %>
+ <div class="nav-group">
+  <div class="nav-label"><%= group.group %></div>
+  <nav class="nav" aria-label="<%= group.group %>">
+   <% group.items.forEach((item,i)=>{ %>
+   <a href="<%= item[1] %>" class="<%= index===0&&i===0?'active':'' %>"><span class="nav-icon"><%= item[2] %></span><%= item[0] %></a>
+   <% }); %>
+  </nav>
+ </div>
+ <% }); %>
+ <div class="sidebar-foot">A shared institutional workspace. Executive access and authority are determined by verified appointments and permission mappings.<br>LuxMind SIS · Rectorate</div>
+</aside>
+<main class="main">
+<header class="topbar">
+ <div class="crumb">LuxMind SIS&nbsp; / &nbsp;Rectorate&nbsp; / &nbsp;Executive overview</div>
+ <div class="actions">
+  <select class="lang-select" aria-label="Choose language" onchange="window.location.href='/set-language/'+this.value">
+   <option value="en" <%= locale==='en'?'selected':'' %>>English</option>
+   <option value="fr" <%= locale==='fr'?'selected':'' %>>Français</option>
+   <option value="sw" <%= locale==='sw'?'selected':'' %>>Kiswahili</option>
+   <option value="rn" <%= locale==='rn'?'selected':'' %>>Ikirundi</option>
+  </select>
+  <div class="notification-wrap">
+   <button class="icon-btn" id="notifBell" type="button" aria-label="Notifications" aria-expanded="false">♧<span id="notifCount" style="display:none;position:absolute;transform:translate(11px,-12px);background:#c94d4d;color:white;border-radius:20px;padding:2px 5px;font-size:9px">0</span></button>
+   <div class="notif-dropdown" id="notifDropdown">
+    <div class="notif-head"><strong>Notifications</strong><button id="markAllRead" type="button">Mark all read</button></div>
+    <div id="notifList" aria-live="polite"><div class="notif-empty">Loading notifications…</div></div>
+   </div>
+  </div>
+  <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle theme">◐</button>
+  <div class="user"><span class="avatar"><%= initials %></span><span><strong><%= displayName %></strong><small><%= appointment?appointment.position_title:'Appointment not established' %></small></span></div>
+  <a class="icon-btn" href="/logout" aria-label="Log out">↗</a>
+ </div>
+</header>
+<section class="hero">
+ <div class="eyebrow"><%= greeting %> · RECTORATE WORKSPACE</div>
+ <h1>Executive overview</h1>
+ <p>The central workspace for institutional leadership, executive coordination, governance and oversight. Select a function from the sidebar to open its dedicated workspace.</p>
+ <div class="hero-meta"><span class="meta-chip">Shared Rectorate workspace</span><span class="meta-chip"><%= new Date().toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}) %></span></div>
+</section>
+<div class="section-title"><div><h2>Institutional access status</h2><p>Based on the current SIS session and institutional appointment register.</p></div></div>
+<div class="status-grid">
+ <article class="status-card"><div class="label">Portal access</div><div class="value">Available</div><div class="note">Authenticated through your existing SIS account</div></article>
+ <article class="status-card"><div class="label">Active appointment</div><div class="value"><%= appointment?'Recorded':'Not established' %></div><div class="note"><%= appointment?'An active institutional appointment is linked to this account.':'No active appointment was found for this account.' %></div></article>
+ <article class="status-card"><div class="label">Institutional position</div><div class="value"><%= appointment?appointment.position_title:'Not assigned' %></div><div class="note">Determined by the appointment register, not the login role</div></article>
+</div>
+
+<section class="executive-section">
+ <div class="section-title">
+  <div><h2>Executive activity and governance</h2><p>Live records from the institutional governance and Rectorate registers.</p></div>
+ </div>
+
+ <div class="executive-grid">
+  <article class="executive-card">
+   <div class="executive-card-head"><h3>Senate requests</h3><span class="eyebrow">Governance</span></div>
+   <div class="executive-number"><%= Number(senate.pending)||0 %></div>
+   <div class="executive-caption">Pending requests requiring review</div>
+   <div class="executive-breakdown">
+    <span class="executive-chip"><%= Number(senate.total)||0 %> total requests</span>
+   </div>
+   <div class="executive-list">
+    <% if(senate.recent&&senate.recent.length){ senate.recent.forEach(function(item){ %>
+     <div class="executive-item">
+      <strong><%= item.title %></strong>
+      <p><%= item.request_type||'Request' %> · Submitted by <%= item.submitted_by||'Unspecified' %></p>
+      <small>Status: <%= item.status||'Not specified' %> · <%= item.created_at?new Date(item.created_at).toLocaleDateString('en-GB'):'Date unavailable' %></small>
+     </div>
+    <% }); }else{ %>
+     <div class="empty">No Senate requests are currently recorded.</div>
+    <% } %>
+   </div>
+  </article>
+
+  <article class="executive-card">
+   <div class="executive-card-head"><h3>Executive directives</h3><span class="eyebrow">Coordination</span></div>
+   <div class="executive-number"><%= Number(directives.total)||0 %></div>
+   <div class="executive-caption">Directives recorded in the institutional register</div>
+   <div class="executive-list">
+    <% if(directives.recent&&directives.recent.length){ directives.recent.forEach(function(item){ %>
+     <div class="executive-item">
+      <strong><%= item.subject||'Untitled directive' %></strong>
+      <p>Target department: <%= item.target_dept||'Not specified' %></p>
+      <small>Issued <%= item.created_at?new Date(item.created_at).toLocaleDateString('en-GB'):'Date unavailable' %></small>
+     </div>
+    <% }); }else{ %>
+     <div class="empty">No directives are currently recorded.</div>
+    <% } %>
+   </div>
+  </article>
+
+  <article class="executive-card">
+   <div class="executive-card-head"><h3>Rectorate tasks</h3><span class="eyebrow">Execution</span></div>
+   <div class="executive-number"><%= Number(tasks.open)||0 %></div>
+   <div class="executive-caption">Open tasks in the Rectorate task register</div>
+   <div class="executive-breakdown">
+    <span class="executive-chip"><%= Number(tasks.overdue)||0 %> overdue</span>
+    <span class="executive-chip"><%= Number(tasks.completed)||0 %> completed</span>
+    <span class="executive-chip"><%= Number(tasks.total)||0 %> total</span>
+   </div>
+   <div class="executive-list">
+    <% if(tasks.recent&&tasks.recent.length){ tasks.recent.forEach(function(item){ %>
+     <div class="executive-item">
+      <strong><%= item.title %></strong>
+      <p><%= item.assigned_to_dept||'Department not specified' %> · Status: <%= item.status||'Not specified' %></p>
+      <small>Deadline: <%= item.deadline?new Date(item.deadline).toLocaleDateString('en-GB'):'No deadline recorded' %></small>
+     </div>
+    <% }); }else{ %>
+     <div class="empty">No Rectorate tasks have been recorded. No tasks are assumed or fabricated.</div>
+    <% } %>
+   </div>
+  </article>
+ </div>
+</section>
+
+<% if(!appointment){ %>
+<div class="notice"><div class="notice-icon">⚠</div><div><h2>Institutional appointment required</h2><p>Your account can access the Rectorate workspace, but no active institutional appointment is recorded. No executive position or delegated authority is assumed. The authorized institutional process must establish an appointment and its permissions.</p></div></div>
+<% }else{ %>
+<div class="section-title"><div><h2>Appointment record</h2><p>Read-only details from the institutional governance register.</p></div></div>
+<div class="panel">
+ <div class="record-row"><span>Position</span><strong><%= appointment.position_title %></strong></div>
+ <div class="record-row"><span>Position code</span><strong><%= appointment.position_code %></strong></div>
+ <div class="record-row"><span>Appointment reference</span><strong><%= appointment.appointment_reference||'Not recorded' %></strong></div>
+ <div class="record-row"><span>Portfolio</span><strong><%= appointment.portfolio_title||'Not specified' %></strong></div>
+ <div class="record-row"><span>Start date</span><strong><%= new Date(appointment.starts_at).toLocaleDateString('en-GB') %></strong></div>
+ <div class="record-row"><span>End date</span><strong><%= appointment.ends_at?new Date(appointment.ends_at).toLocaleDateString('en-GB'):'No end date recorded' %></strong></div>
+</div>
+<% } %>
+<div class="footer"><span>LuxMind SIS · Rectorate Portal</span><span>Institutional governance · Executive coordination</span></div>
+</main>
+</div>
+<script>
+document.getElementById('themeToggle').addEventListener('click',function(){const root=document.documentElement;const next=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=next;try{localStorage.setItem('luxmind-rectorate-portal-theme',next)}catch(e){}});
+(function(){
+ const bell=document.getElementById('notifBell'),dropdown=document.getElementById('notifDropdown'),badge=document.getElementById('notifCount'),list=document.getElementById('notifList'),wrapper=document.querySelector('.notification-wrap'),markAll=document.getElementById('markAllRead');
+ let loading=false,isOpen=false;
+ function destination(item){if(item.type==='message')return '/sis/rectorate-portal';const value=item.link;if(typeof value!=='string'||!value.startsWith('/')||value.startsWith('//')||value.includes('\\\\'))return '/sis/rectorate-portal';if(value.startsWith('/sis/faculty/')||value.startsWith('/sis/my/'))return '/sis/rectorate-portal';try{const u=new URL(value,window.location.origin);return u.origin===window.location.origin?u.pathname+u.search+u.hash:'/sis/rectorate-portal'}catch(e){return '/sis/rectorate-portal'}}
+ function render(items){list.replaceChildren();if(!items.length){const e=document.createElement('div');e.className='notif-empty';e.textContent='You have no notifications.';list.appendChild(e);return}items.forEach(item=>{const read=item.is_read===true||Number(item.is_read)===1,card=document.createElement('div');card.className='notif-item'+(read?'':' unread');card.setAttribute('role','button');card.tabIndex=0;card.dataset.id=String(item.id);card.dataset.destination=destination(item);const title=document.createElement('strong');title.textContent=(read?'':'● ')+(item.title||'Notification');const body=document.createElement('p');body.textContent=item.body||'';const time=document.createElement('time');const d=item.created_at?new Date(item.created_at):null;time.textContent=d&&!Number.isNaN(d.getTime())?d.toLocaleString():'';card.append(title,body,time);list.appendChild(card)})}
+ async function load(){if(loading)return;loading=true;try{const r=await fetch('/api/notifications',{credentials:'same-origin',headers:{Accept:'application/json'}});if(!r.ok)throw Error('Notification request failed');const data=await r.json(),unread=Number(data.unreadCount)||0;badge.textContent=unread>9?'9+':String(unread);badge.style.display=unread?'inline-block':'none';render(Array.isArray(data.notifications)?data.notifications:[])}catch(e){console.error('Rectorate notifications:',e);list.replaceChildren();const m=document.createElement('div');m.className='notif-empty';m.textContent='Notifications could not be loaded.';list.appendChild(m)}finally{loading=false}}
+ bell.addEventListener('click',()=>{isOpen=!isOpen;dropdown.style.display=isOpen?'block':'none';bell.setAttribute('aria-expanded',String(isOpen));if(isOpen)load()});
+ async function openCard(card){const id=card.dataset.id;try{await fetch('/api/notifications/'+encodeURIComponent(id)+'/read',{method:'POST',credentials:'same-origin'})}catch(e){console.error(e)}window.location.href=card.dataset.destination||'/sis/rectorate-portal'}
+ list.addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(c)openCard(c)});list.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const c=e.target.closest('[data-id]');if(c){e.preventDefault();openCard(c)}});
+ markAll.addEventListener('click',async()=>{markAll.disabled=true;try{const r=await fetch('/api/notifications/read-all',{method:'POST',credentials:'same-origin'});if(!r.ok)throw Error('Unable to mark notifications read');await load()}catch(e){console.error(e)}finally{markAll.disabled=false}});
+ document.addEventListener('click',e=>{if(wrapper&&!wrapper.contains(e.target)){isOpen=false;dropdown.style.display='none';bell.setAttribute('aria-expanded','false')}});load();setInterval(load,30000);
+})();
+</script>
+</body></html>

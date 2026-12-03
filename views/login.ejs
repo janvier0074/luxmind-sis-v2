@@ -394,6 +394,7 @@
     <% } %>
 
     <form id="loginForm" action="/login" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
       <div class="form-group">
         <label for="username">Username</label>
@@ -425,31 +426,21 @@
         </label>
 
         <div class="captcha-display">
-          <span id="captchaQuestion" aria-label="CAPTCHA code"></span>
-
-          <button
-            type="button"
-            class="refresh-captcha"
-            id="refreshCaptcha"
-            aria-label="Generate a new CAPTCHA"
-            title="Generate a new code"
-          >↻</button>
+          <span id="captchaQuestion" aria-label="Server-generated verification code"><%= captchaQuestion %></span>
         </div>
 
         <input
           type="text"
           id="captchaAnswer"
+          name="captchaAnswer"
           placeholder="Enter the letters and numbers"
           autocomplete="off"
           autocapitalize="characters"
           spellcheck="false"
           maxlength="6"
+          minlength="6"
           required
         >
-
-        <div class="captcha-error" id="captchaError">
-          Incorrect verification code. Please try again.
-        </div>
       </div>
 
       <button type="submit" class="login-button">
@@ -476,48 +467,10 @@
 
   <script>
     (function () {
-      const form = document.getElementById('loginForm');
-      const question = document.getElementById('captchaQuestion');
       const answer = document.getElementById('captchaAnswer');
-      const error = document.getElementById('captchaError');
-      const refresh = document.getElementById('refreshCaptcha');
-
-      const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let correctCode = '';
-
-      function generateCaptcha() {
-        correctCode = '';
-
-        for (let i = 0; i < 6; i++) {
-          correctCode += characters.charAt(
-            Math.floor(Math.random() * characters.length)
-          );
-        }
-
-        question.textContent = correctCode;
-        answer.value = '';
-        error.style.display = 'none';
-      }
-
-      refresh.addEventListener('click', generateCaptcha);
-
       answer.addEventListener('input', function () {
-        answer.value = answer.value.toUpperCase();
-        error.style.display = 'none';
+        answer.value = answer.value.toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6);
       });
-
-      form.addEventListener('submit', function (event) {
-        const enteredCode = answer.value.trim().toUpperCase();
-
-        if (enteredCode !== correctCode) {
-          event.preventDefault();
-          error.style.display = 'block';
-          generateCaptcha();
-          answer.focus();
-        }
-      });
-
-      generateCaptcha();
     })();
   </script>
 

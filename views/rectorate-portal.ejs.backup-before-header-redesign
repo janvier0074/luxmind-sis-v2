@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="<%= typeof locale !== 'undefined' ? locale : 'en' %>" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rectorate Portal | LuxMind</title>
+<style>
+:root{
+ --bg:#f2f5fa;--surface:#fff;--soft:#f5f7fb;--text:#18283e;
+ --muted:#718096;--line:#e2e8f0;--brand:#173d6b;
+ --accent:#c49a52;--hover:#eaf1fa;
+ --shadow:0 8px 24px #152d4d0b;
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif
+}
+html[data-theme=dark]{
+ color-scheme:dark;--bg:#0d1522;--surface:#151f2e;
+ --soft:#1b293b;--text:#edf3fb;--muted:#a4b2c5;
+ --line:#2a3a50;--brand:#9dc3ef;--accent:#e0b96e;
+ --hover:#263951;--shadow:0 8px 24px #0003
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100vh}
+a{color:inherit;text-decoration:none}
+button,select{font:inherit}
+button{cursor:pointer}
+.app{min-height:100vh;display:grid;grid-template-columns:245px minmax(0,1fr)}
+.sidebar{
+ background:var(--surface);border-right:1px solid var(--line);
+ padding:17px 13px;display:flex;flex-direction:column;
+ gap:17px;min-height:100vh
+}
+.brand{display:flex;align-items:center;gap:10px;padding:3px 6px}
+.logo{
+ width:37px;height:37px;border-radius:11px;
+ background:linear-gradient(145deg,#173d6b,#3974aa);
+ color:white;display:grid;place-items:center;font-weight:900
+}
+.brand strong{display:block;font-size:14px}
+.brand small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.office-label{
+ background:var(--soft);border:1px solid var(--line);
+ padding:11px;border-radius:10px
+}
+.office-label small,.nav-label{
+ color:var(--muted);font-size:9px;font-weight:800;
+ letter-spacing:.12em;text-transform:uppercase
+}
+.office-label strong{display:block;font-size:11px;margin-top:5px;line-height:1.5}
+.nav-group{display:grid;gap:6px}
+.nav-label{padding:3px 9px}
+.nav{display:grid;gap:3px}
+.nav a{
+ display:flex;align-items:center;gap:10px;
+ padding:9px 10px;border-radius:8px;color:var(--muted);
+ font-size:11px;font-weight:650;transition:background .16s,color .16s
+}
+.nav a:hover{background:var(--hover);color:var(--text)}
+.nav a.active{
+ background:var(--hover);color:var(--brand);
+ box-shadow:inset 3px 0 var(--accent)
+}
+.nav-icon{width:18px;text-align:center;font-size:14px}
+.sidebar-foot{
+ margin-top:auto;border-top:1px solid var(--line);
+ padding:12px 6px 0;color:var(--muted);
+ font-size:9px;line-height:1.6
+}
+.main{padding:17px clamp(13px,2.5vw,32px) 30px;min-width:0}
+.topbar{
+ min-height:43px;display:flex;justify-content:space-between;
+ align-items:center;gap:10px;margin-bottom:15px
+}
+.crumb{font-size:10px;color:var(--muted)}
+.actions{display:flex;align-items:center;gap:6px}
+.icon-btn{
+ position:relative;width:33px;height:33px;border:1px solid var(--line);
+ border-radius:9px;background:var(--surface);color:var(--text);
+ display:grid;place-items:center;font-size:14px;transition:.15s
+}
+.icon-btn:hover{background:var(--hover);border-color:var(--accent)}
+.lang-select{
+ height:33px;max-width:95px;padding:0 7px;border:1px solid var(--line);
+ border-radius:9px;background:var(--surface);color:var(--text);font-size:10px
+}
+.user{
+ display:flex;align-items:center;gap:7px;padding:3px 8px 3px 4px;
+ background:var(--surface);border:1px solid var(--line);border-radius:9px
+}
+.avatar{
+ width:26px;height:26px;border-radius:8px;background:#dce8f6;
+ color:#173d6b;display:grid;place-items:center;font-size:10px;font-weight:850
+}
+.user strong{font-size:10px;display:block;max-width:115px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user small{font-size:9px;color:var(--muted)}
+.notification-wrap{position:relative}
+.notif-count{
+ position:absolute;top:-5px;right:-5px;background:#c94d4d;color:white;
+ border-radius:20px;padding:2px 5px;font-size:8px
+}
+.notif-dropdown{
+ display:none;position:absolute;right:0;top:39px;
+ width:min(330px,calc(100vw - 24px));max-height:390px;overflow:auto;
+ padding:11px;background:var(--surface);border:1px solid var(--line);
+ border-radius:12px;box-shadow:0 14px 40px #0002;z-index:30
+}
+.notif-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.notif-head strong{font-size:11px}
+.notif-head button{border:0;background:none;color:var(--brand);font-size:10px;font-weight:750}
+.notif-item{padding:9px;margin-top:7px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.notif-item.unread{border-color:var(--accent)}
+.notif-item strong{display:block;font-size:10px;margin-bottom:4px}
+.notif-item p{font-size:9px;color:var(--muted);line-height:1.5;margin:0}
+.notif-item time{display:block;font-size:8px;color:var(--muted);margin-top:5px}
+.notif-empty{padding:17px 8px;text-align:center;color:var(--muted);font-size:10px}
+.welcome{
+ padding:17px 19px;border:1px solid var(--line);border-radius:13px;
+ background:linear-gradient(115deg,var(--surface),var(--soft));
+ box-shadow:var(--shadow);margin-bottom:17px
+}
+.greeting{font-size:9px;font-weight:850;letter-spacing:.13em;color:var(--brand);text-transform:uppercase}
+.welcome h1{font-size:clamp(19px,2.4vw,26px);letter-spacing:-.035em;margin:6px 0 3px}
+.welcome h2{font-size:12px;letter-spacing:.035em;margin:0;font-weight:750}
+.welcome p{font-size:10px;color:var(--muted);margin:6px 0 0;line-height:1.6}
+.welcome-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:9px;padding:5px 8px;border:1px solid var(--line);border-radius:20px;color:var(--muted);background:var(--surface)}
+.section-heading{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:19px 0 10px}
+.section-heading h2{font-size:13px;margin:0}
+.section-heading p{font-size:9px;color:var(--muted);margin:4px 0 0}
+.status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.status-card{
+ background:var(--surface);border:1px solid var(--line);
+ border-radius:11px;padding:13px;min-width:0;box-shadow:var(--shadow)
+}
+.status-card .label{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.status-card .value{font-size:16px;font-weight:850;margin:8px 0 4px;overflow-wrap:anywhere}
+.status-card .note{font-size:9px;color:var(--muted);line-height:1.5}
+.executive-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.executive-card{
+ background:var(--surface);border:1px solid var(--line);
+ border-radius:11px;padding:13px;min-width:0;box-shadow:var(--shadow)
+}
+.executive-card h3{font-size:11px;margin:0}
+.executive-number{font-size:23px;font-weight:850;letter-spacing:-.04em;margin:10px 0 2px}
+.executive-caption{font-size:9px;color:var(--muted)}
+.executive-breakdown{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.executive-chip{font-size:8px;padding:4px 7px;border:1px solid var(--line);border-radius:20px;color:var(--muted)}
+.executive-item{padding:9px 0;border-top:1px solid var(--line);margin-top:8px}
+.executive-item strong{display:block;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.executive-item p{font-size:9px;line-height:1.5;color:var(--muted);margin:3px 0 0;overflow-wrap:anywhere}
+.executive-item small{display:block;font-size:8px;color:var(--muted);margin-top:4px}
+.empty{
+ padding:13px;text-align:center;border:1px dashed var(--line);
+ border-radius:9px;color:var(--muted);font-size:9px;line-height:1.6;margin-top:9px
+}
+.notice{
+ display:flex;gap:10px;padding:12px;border:1px solid #c49a5266;
+ background:#c49a5215;border-radius:10px;margin-top:14px
+}
+.notice h3{font-size:11px;margin:0 0 4px}
+.notice p{font-size:9px;line-height:1.6;color:var(--muted);margin:0}
+.workspace-page{display:none}
+.workspace-page.visible{display:block}
+.back-btn{
+ display:inline-flex;align-items:center;gap:7px;padding:8px 12px;
+ border:1px solid var(--line);border-radius:8px;background:var(--surface);
+ color:var(--text);font-size:10px;font-weight:750;transition:.16s
+}
+.back-btn:hover{background:var(--hover);border-color:var(--accent);color:var(--brand)}
+.page-title{font-size:20px;letter-spacing:-.03em;margin:15px 0 5px}
+.page-subtitle{font-size:10px;color:var(--muted);margin:0 0 15px}
+.page-description{
+ max-width:850px;padding:16px;background:var(--surface);
+ border:1px solid var(--line);border-radius:11px;
+ font-size:11px;line-height:1.8;color:var(--muted)
+}
+.page-description strong{color:var(--text)}
+.page-status{margin-top:12px;padding:11px;border:1px dashed var(--line);border-radius:9px;font-size:9px;color:var(--muted);line-height:1.6}
+.appointment-notice{
+ padding:10px 12px;margin-top:13px;border:1px solid #c49a5266;
+ background:#c49a5215;border-radius:9px;font-size:9px;line-height:1.6;color:var(--muted)
+}
+.footer{border-top:1px solid var(--line);margin-top:23px;padding-top:11px;display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:9px}
+@media(max-width:950px){
+ .app{grid-template-columns:215px minmax(0,1fr)}
+ .executive-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:650px){
+ .app{display:block}
+ .sidebar{min-height:0;padding:10px;border:0;border-bottom:1px solid var(--line);gap:9px}
+ .office-label,.sidebar-foot{display:none}
+ .brand{padding:0 3px}
+ .nav-group{gap:3px}
+ .nav-label{padding:2px 5px}
+ .nav{display:flex;overflow-x:auto;padding-bottom:3px;scrollbar-width:thin}
+ .nav a{white-space:nowrap;flex:0 0 auto;padding:8px 9px;font-size:10px}
+ .main{padding:11px 10px 23px}
+ .topbar{margin-bottom:10px;gap:5px}
+ .crumb{display:none}
+ .actions{gap:4px}
+ .lang-select{max-width:76px;font-size:9px}
+ .user{gap:5px;padding-right:5px}
+ .user strong{max-width:75px;font-size:9px}
+ .user small{display:none}
+ .icon-btn{width:30px;height:30px}
+ .welcome{padding:13px 14px;margin-bottom:12px}
+ .welcome h1{font-size:20px}
+ .welcome h2{font-size:11px}
+ .status-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .status-card{padding:10px}
+ .executive-grid{grid-template-columns:1fr;gap:8px}
+ .section-heading{margin:15px 0 8px}
+ .footer{display:block;line-height:1.8}
+ .notif-dropdown{position:fixed;top:55px;right:8px}
+}
+@media(max-width:350px){
+ .lang-select{max-width:65px}
+ .user strong{max-width:55px}
+ .status-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+<script>
+(function(){
+ try{
+  const t=localStorage.getItem('luxmind-rectorate-portal-theme');
+  if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;
+  else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';
+ }catch(e){}
+})();
+</script>
+</head>
+<body>
+<%
+const appointment=appointments&&appointments.length?appointments[0]:null;
+const displayName=user&&(user.full_name||user.name||user.username)||'Officeholder';
+const username=String(user&&user.username||'').toLowerCase();
+const initials=String(displayName).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'L';
+const hour=new Date().getHours();
+const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+const executive=executiveOverview||{};
+const senate=executive.senateRequests||{total:0,pending:0,recent:[]};
+const directives=executive.directives||{total:0,recent:[]};
+const tasks=executive.tasks||{total:0,open:0,overdue:0,completed:0,recent:[]};
+const positionCode=String(appointment&&appointment.position_code||'').toUpperCase();
+
+/* rector1 is the existing Rector account. The fallback selects its workspace
+   only; it does not create an appointment or grant additional permissions. */
+let officeKey=positionCode;
+if(!officeKey&&username==='rector1')officeKey='RECTOR';
+if(!['RECTOR','VICE_RECTOR_1','VICE_RECTOR_2','VICE_RECTOR_3','GENERAL_SECRETARY'].includes(officeKey))officeKey='UNASSIGNED';
+
+const offices={
+ RECTOR:{
+  title:'Rector',
+  welcome:'Rectorate Office',
+  subtitle:'University Executive Leadership',
+  group:'Executive leadership',
+  menu:[
+   ['overview','Executive Overview','⌂','University-wide institutional performance, strategic priorities, governance matters and executive attention requiring the Rector’s oversight.'],
+   ['strategy','Institutional Strategy','◎','Monitor university strategic objectives, institutional targets, strategic initiatives and progress across the university.'],
+   ['decisions','Executive Decisions','▤','Review executive decisions, decision records, pending matters and implementation status.'],
+   ['directives','Presidential Directives','⚑','Monitor institutional directives, responsible offices, deadlines, acknowledgements and implementation progress.'],
+   ['vice','Vice Rectorate Oversight','▥','Review the portfolios, reports, escalations and performance updates submitted by the three Vice Rectorates.'],
+   ['faculties','Deans & Faculty Oversight','▦','Review faculty-level institutional performance, escalated matters and reports submitted through authorized channels.'],
+   ['performance','Institutional Performance','▧','Monitor university-wide performance indicators and verified institutional results.'],
+   ['senate','Senate & Council Matters','◇','Review Senate and Council submissions, recommendations, resolutions and matters requiring executive attention.'],
+   ['projects','Strategic Projects','◈','Monitor institutional development projects, milestones, risks and accountable offices.'],
+   ['approvals','Executive Approvals','✓','Review matters formally submitted for approval within the Rector’s verified authority.'],
+   ['reports','Institutional Reports','▥','Access authorized university-wide reports and executive performance summaries.'],
+   ['audit','Audit & Accountability','⌕','Review institutional audit findings, compliance concerns and corrective-action progress.'],
+   ['calendar','Executive Calendar','▦','View executive meetings, institutional events and important deadlines.']
+  ]
+ },
+ VICE_RECTOR_1:{
+  title:'Vice Rector 1',
+  welcome:'Office of the Vice Rector for Academic Affairs',
+  subtitle:'Academic Affairs Workspace',
+  group:'Academic affairs',
+  menu:[
+   ['overview','Academic Overview','⌂','Review academic performance, faculty activity, academic priorities and matters requiring your attention.'],
+   ['strategy','Academic Strategy','◎','Monitor academic objectives, institutional teaching priorities and academic development initiatives.'],
+   ['faculties','Faculties & Departments','▦','Review faculty and department submissions, performance and escalated academic matters.'],
+   ['programs','Academic Programs','▤','Review academic program proposals, program status and academic development matters.'],
+   ['curriculum','Curriculum & Course Approvals','◇','Review curriculum revisions, course proposals and approval requests within delegated authority.'],
+   ['staff','Academic Staff Oversight','♙','Monitor academic staffing matters, academic workforce reports and escalations.'],
+   ['quality','Teaching & Learning Quality','▧','Review teaching quality, academic standards and improvement initiatives.'],
+   ['calendar','Academic Calendar','▦','Monitor academic calendars, semester milestones and examination schedules.'],
+   ['students','Student Academic Matters','♧','Review escalated academic student matters and authorized academic reports.'],
+   ['senate','Academic Senate Matters','◇','Review academic submissions and Senate matters relevant to the academic portfolio.'],
+   ['reports','Academic Performance Reports','▥','Review verified academic performance reports and faculty-level indicators.'],
+   ['directives','Academic Directives','⚑','Track directives and follow-up actions assigned to the academic portfolio.'],
+   ['meetings','Meetings & Follow-ups','▣','Review meetings, assigned actions and outstanding follow-ups.']
+  ]
+ },
+ VICE_RECTOR_2:{
+  title:'Vice Rector 2',
+  welcome:'Office of the Vice Rector for Research & Innovation',
+  subtitle:'Research & Innovation Workspace',
+  group:'Research and innovation',
+  menu:[
+   ['overview','Research Overview','⌂','Review research activity, institutional research performance and matters requiring your attention.'],
+   ['strategy','Research Strategy','◎','Monitor research objectives, institutional research priorities and strategic initiatives.'],
+   ['centers','Research Centers & Institutes','▦','Review research center activity, reports, performance and escalated matters.'],
+   ['projects','Research Projects','▤','Monitor active research projects, milestones, progress and project risks.'],
+   ['funding','Research Funding','◇','Review research funding activity, grant applications and funding performance.'],
+   ['partnerships','Grants & Partnerships','♧','Review research partnerships, grant opportunities and agreement matters.'],
+   ['publications','Publications & Scholarly Output','▥','Monitor verified publications and scholarly output across the university.'],
+   ['innovation','Innovation & Technology Transfer','◈','Review innovation initiatives, technology transfer and commercialization progress.'],
+   ['property','Intellectual Property','▧','Monitor institutional intellectual property records and related matters.'],
+   ['ethics','Research Ethics & Compliance','⌕','Review research ethics matters and compliance reports within delegated responsibilities.'],
+   ['reports','Research Performance Reports','▥','Review research indicators, project reports and center performance.'],
+   ['directives','Research Directives','⚑','Track directives and follow-up actions assigned to the research portfolio.'],
+   ['meetings','Meetings & Follow-ups','▣','Review research meetings, assigned actions and outstanding follow-ups.']
+  ]
+ },
+ VICE_RECTOR_3:{
+  title:'Vice Rector 3',
+  welcome:'Office of the Vice Rector for Administration & Institutional Development',
+  subtitle:'Administration & Development Workspace',
+  group:'Administration and development',
+  menu:[
+   ['overview','Administration Overview','⌂','Review administrative operations, institutional development progress and operational matters requiring attention.'],
+   ['strategy','Administrative Strategy','◎','Monitor administrative objectives, institutional development priorities and improvement initiatives.'],
+   ['directorates','Administrative Directorates','▦','Review directorate performance, operational reports and escalated administrative matters.'],
+   ['hr','Human Resources Oversight','♙','Review authorized workforce reports, staffing matters and human resource escalations.'],
+   ['facilities','Infrastructure & Facilities','▤','Monitor facilities, infrastructure condition, maintenance matters and development projects.'],
+   ['projects','Institutional Development Projects','◈','Review project milestones, progress, delays, risks and accountable offices.'],
+   ['quality','Quality Assurance','▧','Monitor institutional quality initiatives, findings and corrective actions.'],
+   ['risk','Risk & Compliance Oversight','⌕','Review operational risks, compliance concerns and mitigation progress.'],
+   ['performance','Operational Performance','▥','Review verified administrative service and operational performance indicators.'],
+   ['approvals','Administrative Approvals','✓','Review matters formally submitted for approval within delegated authority.'],
+   ['reports','Institutional Reports','▤','Review authorized administrative and institutional development reports.'],
+   ['directives','Administrative Directives','⚑','Track directives and follow-up actions assigned to the administrative portfolio.'],
+   ['meetings','Meetings & Follow-ups','▣','Review administrative meetings, assigned actions and outstanding follow-ups.']
+  ]
+ },
+ GENERAL_SECRETARY:{
+  title:'General Secretary',
+  welcome:'Office of the General Secretary',
+  subtitle:'Executive Coordination & Secretariat',
+  group:'Executive secretariat',
+  menu:[
+   ['overview','Secretariat Overview','⌂','Monitor executive correspondence, meetings, official records, decisions and follow-up responsibilities.'],
+   ['correspondence','Executive Correspondence','✉','Register, track and coordinate incoming and outgoing official executive correspondence.'],
+   ['registry','Official Records & Registry','▤','Manage the institutional registry, official references and document registration workflow.'],
+   ['meetings','Executive Meetings','▣','Coordinate executive meeting schedules, invitations, attendance and meeting administration.'],
+   ['agendas','Meeting Agendas','▦','Prepare and organize meeting agendas and supporting documentation.'],
+   ['minutes','Minutes & Resolutions','▧','Prepare, maintain and track meeting minutes and recorded resolutions.'],
+   ['decisions','Decisions Register','◇','Maintain the official executive decision register and monitor communication and follow-up status.'],
+   ['directives','Directives Register','⚑','Register and track official directives, assigned offices and acknowledgement status.'],
+   ['actions','Action & Follow-up Register','✓','Track assigned actions, deadlines, progress updates and overdue follow-ups.'],
+   ['council','Senate & Council Documentation','▥','Coordinate official Senate and Council records, submissions and documentation.'],
+   ['communications','Official Communications','✉','Coordinate approved official communications and distribution records.'],
+   ['archives','Document Archives','▤','Organize and retrieve authorized institutional executive records.'],
+   ['calendar','Executive Calendar','▦','Maintain the executive calendar and coordinate official meeting dates.']
+  ]
+ },
+ UNASSIGNED:{
+  title:'Rectorate Account',
+  welcome:'Rectorate Office',
+  subtitle:'Institutional Access Workspace',
+  group:'Access information',
+  menu:[
+   ['overview','Access Overview','⌂','Review the current account access status and institutional appointment requirements.']
+  ]
+ }
+};
+const office=offices[officeKey];
+const activePosition=appointment?appointment.position_title:office.title;
+%>
+
+<div class="app">
+<aside class="sidebar" id="portalSidebar">
+ <a class="brand" href="/sis/rectorate-portal">
+  <span class="logo">LM</span>
+  <span><strong>LuxMind</strong><small>Shared Executive Portal</small></span>
+ </a>
+ <div class="office-label">
+  <small>Current office workspace</small>
+  <strong><%= office.welcome %></strong>
+ </div>
+ <div class="nav-group">
+  <div class="nav-label"><%= office.group %></div>
+  <nav class="nav" aria-label="<%= office.group %>">
+   <% office.menu.forEach((item,index)=>{ %>
+    <a href="#" class="<%= index===0?'active':'' %>" data-page="<%= item[0] %>" data-title="<%= item[1] %>" data-description="<%= item[3] %>">
+     <span class="nav-icon"><%= item[2] %></span><%= item[1] %>
+    </a>
+   <% }); %>
+  </nav>
+ </div>
+ <div class="sidebar-foot">
+  One shared institutional portal with office-specific workspaces.<br>
+  Access and authority depend on verified appointments and permissions.
+ </div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+ <div class="crumb">LuxMind SIS / Portal 1 / <%= office.title %></div>
+ <div class="actions">
+  <a class="icon-btn" href="/sis/my/profile" title="Profile" aria-label="Profile">♙</a>
+  <select class="lang-select" aria-label="Choose language" onchange="window.location.href='/set-language/'+this.value">
+   <option value="en" <%= locale==='en'?'selected':'' %>>English</option>
+   <option value="fr" <%= locale==='fr'?'selected':'' %>>Français</option>
+   <option value="sw" <%= locale==='sw'?'selected':'' %>>Kiswahili</option>
+   <option value="rn" <%= locale==='rn'?'selected':'' %>>Ikirundi</option>
+  </select>
+  <div class="notification-wrap">
+   <button class="icon-btn" id="notifBell" type="button" aria-label="Notifications" aria-expanded="false">♧
+    <span class="notif-count" id="notifCount" style="display:none">0</span>
+   </button>
+   <div class="notif-dropdown" id="notifDropdown">
+    <div class="notif-head"><strong>Notifications</strong><button id="markAllRead" type="button">Mark all read</button></div>
+    <div id="notifList" aria-live="polite"><div class="notif-empty">Loading notifications…</div></div>
+   </div>
+  </div>
+  <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+  <div class="user">
+   <span class="avatar"><%= initials %></span>
+   <span><strong><%= displayName %></strong><small><%= activePosition %></small></span>
+  </div>
+  <a class="icon-btn" href="/logout" aria-label="Log out" title="Log out">↗</a>
+ </div>
+</header>
+
+<section id="dashboardView">
+ <section class="welcome">
+  <div class="greeting"><%= greeting %>, <%= displayName %></div>
+  <h1>WELCOME TO THE</h1>
+  <h2><%= office.welcome.toUpperCase() %></h2>
+  <p><%= office.subtitle %> · Your institutional workspace in LuxMind SIS.</p>
+  <div class="welcome-meta">
+   <span class="chip">Shared Portal 1</span>
+   <span class="chip"><%= new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}) %></span>
+  </div>
+ </section>
+
+<% if(officeKey==='RECTOR'){ %>
+ <div class="section-heading">
+  <div><h2>Executive overview</h2><p>Institution-wide information from the available institutional registers.</p></div>
+ </div>
+ <div class="status-grid">
+  <article class="status-card"><div class="label">Portal access</div><div class="value">Available</div><div class="note">Authenticated through your existing SIS account.</div></article>
+  <article class="status-card"><div class="label">Active appointment</div><div class="value"><%= appointment?'Recorded':'Not established' %></div><div class="note"><%= appointment?'An active appointment is recorded.':'The appointment register has not established an active appointment.' %></div></article>
+  <article class="status-card"><div class="label">Institutional position</div><div class="value"><%= appointment?appointment.position_title:'Awaiting confirmation' %></div><div class="note">The Rector workspace is displayed for the existing rector1 account. Formal authority is not inferred.</div></article>
+ </div>
+
+ <div class="section-heading">
+  <div><h2>Executive activity & governance</h2><p>Live records supplied by the existing Rectorate route.</p></div>
+ </div>
+ <div class="executive-grid">
+  <article class="executive-card">
+   <h3>Senate requests</h3>
+   <div class="executive-number"><%= Number(senate.pending)||0 %></div>
+   <div class="executive-caption">Pending requests</div>
+   <div class="executive-breakdown"><span class="executive-chip"><%= Number(senate.total)||0 %> total requests</span></div>
+   <% if(senate.recent&&senate.recent.length){senate.recent.forEach(function(item){ %>
+    <div class="executive-item"><strong><%= item.title %></strong><p><%= item.request_type||'Request' %> · <%= item.submitted_by||'Submitter unspecified' %></p><small><%= item.status||'Status unavailable' %> · <%= item.created_at?new Date(item.created_at).toLocaleDateString('en-GB'):'Date unavailable' %></small></div>
+   <% });}else{ %><div class="empty">No Senate requests are currently recorded.</div><% } %>
+  </article>
+  <article class="executive-card">
+   <h3>Executive directives</h3>
+   <div class="executive-number"><%= Number(directives.total)||0 %></div>
+   <div class="executive-caption">Directives in the institutional register</div>
+   <% if(directives.recent&&directives.recent.length){directives.recent.forEach(function(item){ %>
+    <div class="executive-item"><strong><%= item.subject||'Untitled directive' %></strong><p>Target: <%= item.target_dept||'Not specified' %></p><small>Issued <%= item.created_at?new Date(item.created_at).toLocaleDateString('en-GB'):'Date unavailable' %></small></div>
+   <% });}else{ %><div class="empty">No directives are currently recorded.</div><% } %>
+  </article>
+  <article class="executive-card">
+   <h3>Rectorate tasks</h3>
+   <div class="executive-number"><%= Number(tasks.open)||0 %></div>
+   <div class="executive-caption">Open tasks in the Rectorate register</div>
+   <div class="executive-breakdown">
+    <span class="executive-chip"><%= Number(tasks.overdue)||0 %> overdue</span>
+    <span class="executive-chip"><%= Number(tasks.completed)||0 %> completed</span>
+    <span class="executive-chip"><%= Number(tasks.total)||0 %> total</span>
+   </div>
+   <% if(tasks.recent&&tasks.recent.length){tasks.recent.forEach(function(item){ %>
+    <div class="executive-item"><strong><%= item.title %></strong><p><%= item.assigned_to_dept||'Department unspecified' %> · <%= item.status||'Status unavailable' %></p><small>Deadline: <%= item.deadline?new Date(item.deadline).toLocaleDateString('en-GB'):'Not recorded' %></small></div>
+   <% });}else{ %><div class="empty">No Rectorate tasks have been recorded.</div><% } %>
+  </article>
+ </div>
+<% }else if(officeKey==='UNASSIGNED'){ %>
+ <div class="notice">
+  <div>ⓘ</div><div><h3>Office assignment required</h3>
+  <p>This account has no recognized office appointment. The portal does not assume an office or grant additional authority.</p></div>
+ </div>
+<% }else{ %>
+ <div class="section-heading"><div><h2><%= office.title %> overview</h2><p>Office dashboard framework.</p></div></div>
+ <div class="empty">The office workspace is prepared. Its institutional indicators and reports will be connected to verified data when the office account and appointment are established. No statistics have been fabricated.</div>
+<% } %>
+
+<% if(officeKey==='RECTOR'&&!appointment){ %>
+ <div class="appointment-notice"><strong>Appointment verification:</strong> The existing rector1 account can access this Rector workspace. However, no active institutional appointment was found in the appointment register. This interface does not create an appointment or grant additional permissions. Executive actions must remain subject to verified authorization.</div>
+<% }else if(appointment){ %>
+ <div class="appointment-notice"><strong>Appointment:</strong> <%= appointment.position_title %> · <%= appointment.appointment_reference||'Reference not recorded' %> · Portfolio: <%= appointment.portfolio_title||'Not specified' %></div>
+<% } %>
+</section>
+
+<section class="workspace-page" id="workspacePage" aria-live="polite">
+ <button class="back-btn" id="backToDashboard" type="button">← Back to Dashboard</button>
+ <h1 class="page-title" id="workspaceTitle"></h1>
+ <p class="page-subtitle"><%= office.welcome %></p>
+ <div class="page-description" id="workspaceDescription"></div>
+ <div class="page-status">
+  <strong>Workspace framework:</strong> This destination is defined in Portal 1 navigation. Its detailed page, data connections and authorized actions will be implemented in a later development stage.
+ </div>
+</section>
+
+<footer class="footer">
+ <span>LuxMind SIS · Shared Executive Portal</span>
+ <span>Office-specific workspace · Institutional governance</span>
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+ const root=document.documentElement;
+ const toggle=document.getElementById('themeToggle');
+ toggle.addEventListener('click',function(){
+  const next=root.dataset.theme==='dark'?'light':'dark';
+  root.dataset.theme=next;
+  try{localStorage.setItem('luxmind-rectorate-portal-theme',next)}catch(e){}
+ });
+
+ const sidebar=document.getElementById('portalSidebar');
+ const dashboard=document.getElementById('dashboardView');
+ const page=document.getElementById('workspacePage');
+ const title=document.getElementById('workspaceTitle');
+ const description=document.getElementById('workspaceDescription');
+ const back=document.getElementById('backToDashboard');
+
+ function showDashboard(){
+  page.classList.remove('visible');
+  dashboard.style.display='';
+  sidebar.style.display='';
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));
+  const first=document.querySelector('.nav a');
+  if(first)first.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+ }
+ document.querySelectorAll('.nav a[data-page]').forEach(link=>{
+  link.addEventListener('click',function(e){
+   e.preventDefault();
+   document.querySelectorAll('.nav a').forEach(a=>a.classList.remove('active'));
+   this.classList.add('active');
+   const key=this.dataset.page;
+   if(key==='overview'){showDashboard();return}
+   title.textContent=this.dataset.title||'Workspace';
+   description.textContent=this.dataset.description||'Office workspace.';
+   dashboard.style.display='none';
+   sidebar.style.display='none';
+   page.classList.add('visible');
+   window.scrollTo({top:0,behavior:'smooth'});
+  });
+ });
+ back.addEventListener('click',showDashboard);
+
+ const bell=document.getElementById('notifBell');
+ const dropdown=document.getElementById('notifDropdown');
+ const badge=document.getElementById('notifCount');
+ const list=document.getElementById('notifList');
+ const wrapper=document.querySelector('.notification-wrap');
+ const markAll=document.getElementById('markAllRead');
+ let loading=false,isOpen=false;
+
+ function destination(item){
+  const value=item.link;
+  if(typeof value!=='string'||!value.startsWith('/')||value.startsWith('//')||value.includes('\\\\'))return '/sis/rectorate-portal';
+  try{
+   const u=new URL(value,window.location.origin);
+   return u.origin===window.location.origin?u.pathname+u.search+u.hash:'/sis/rectorate-portal';
+  }catch(e){return '/sis/rectorate-portal'}
+ }
+ function render(items){
+  list.replaceChildren();
+  if(!items.length){
+   const empty=document.createElement('div');empty.className='notif-empty';
+   empty.textContent='You have no notifications.';list.appendChild(empty);return;
+  }
+  items.forEach(item=>{
+   const read=item.is_read===true||Number(item.is_read)===1;
+   const card=document.createElement('div');
+   card.className='notif-item'+(read?'':' unread');
+   card.setAttribute('role','button');card.tabIndex=0;
+   card.dataset.id=String(item.id);card.dataset.destination=destination(item);
+   const heading=document.createElement('strong');
+   heading.textContent=(read?'':'● ')+(item.title||'Notification');
+   const body=document.createElement('p');body.textContent=item.body||'';
+   const time=document.createElement('time');
+   const date=item.created_at?new Date(item.created_at):null;
+   time.textContent=date&&!Number.isNaN(date.getTime())?date.toLocaleString():'';
+   card.append(heading,body,time);list.appendChild(card);
+  });
+ }
+ async function load(){
+  if(loading)return;loading=true;
+  try{
+   const response=await fetch('/api/notifications',{credentials:'same-origin',headers:{Accept:'application/json'}});
+   if(!response.ok)throw Error('Notification request failed');
+   const data=await response.json(),unread=Number(data.unreadCount)||0;
+   badge.textContent=unread>9?'9+':String(unread);
+   badge.style.display=unread?'inline-block':'none';
+   render(Array.isArray(data.notifications)?data.notifications:[]);
+  }catch(error){
+   console.error('Portal notifications:',error);
+   list.replaceChildren();
+   const message=document.createElement('div');message.className='notif-empty';
+   message.textContent='Notifications could not be loaded.';list.appendChild(message);
+  }finally{loading=false}
+ }
+ bell.addEventListener('click',()=>{
+  isOpen=!isOpen;dropdown.style.display=isOpen?'block':'none';
+  bell.setAttribute('aria-expanded',String(isOpen));if(isOpen)load();
+ });
+ async function openCard(card){
+  try{
+   await fetch('/api/notifications/'+encodeURIComponent(card.dataset.id)+'/read',{method:'POST',credentials:'same-origin'});
+  }catch(error){console.error(error)}
+  window.location.href=card.dataset.destination||'/sis/rectorate-portal';
+ }
+ list.addEventListener('click',e=>{const card=e.target.closest('[data-id]');if(card)openCard(card)});
+ list.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'&&e.key!==' ')return;
+  const card=e.target.closest('[data-id]');
+  if(card){e.preventDefault();openCard(card)}
+ });
+ markAll.addEventListener('click',async()=>{
+  markAll.disabled=true;
+  try{
+   const response=await fetch('/api/notifications/read-all',{method:'POST',credentials:'same-origin'});
+   if(!response.ok)throw Error('Unable to mark notifications read');
+   await load();
+  }catch(error){console.error(error)}
+  finally{markAll.disabled=false}
+ });
+ document.addEventListener('click',e=>{
+  if(wrapper&&!wrapper.contains(e.target)){
+   isOpen=false;dropdown.style.display='none';
+   bell.setAttribute('aria-expanded','false');
+  }
+ });
+ load();
+})();
+</script>
+</body>
+</html>

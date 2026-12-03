@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Announcements | LuxMind</title>
+<style>:root{--bg:#f2f5f9;--surface:#fff;--surface-2:#f7f9fc;--surface-3:#edf2f7;--text:#172b45;--muted:#64748b;--line:#dce4ee;--navy:#173b63;--navy-2:#214f7c;--teal:#159b91;--teal-soft:#e4f5f2;--blue-soft:#eaf2fb;--amber:#a96a13;--amber-soft:#fff4df;--red:#b64141;--red-soft:#fff0f0;--green:#16815e;--green-soft:#e7f6ef;--radius:16px;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.5}
+a{color:inherit;text-decoration:none}
+.university-header{background:linear-gradient(110deg,#102d4d,#1d4d78);color:#fff;text-align:center;padding:10px 20px}
+.university-name{font-size:22px;font-weight:850;letter-spacing:.12em}
+.university-subtitle{font-size:10px;font-weight:700;letter-spacing:.17em;color:#d5e5f4;margin-top:2px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--line);gap:16px;flex-wrap:wrap}
+.btn-back{display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;border:1px solid var(--navy)}
+.btn-back:hover{background:var(--navy-2)}
+.btn-back svg{width:16px;height:16px}
+.page-header{padding:30px 24px 20px;max-width:1200px;margin:0 auto}
+.page-header h1{margin:0;font-size:28px;color:var(--navy)}
+.page-header p{margin:6px 0 0;color:var(--muted)}
+.main-content{padding:0 24px 40px;max-width:1200px;margin:0 auto}
+.flash{margin:16px 0;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600}
+.flash-success{background:var(--green-soft);color:var(--green);border:1px solid var(--green)}
+.flash-error{background:var(--red-soft);color:var(--red);border:1px solid var(--red)}
+.btn-primary{display:inline-block;background:var(--teal);color:#fff;padding:10px 20px;border-radius:10px;font-weight:700;border:0;cursor:pointer;font-size:14px;text-decoration:none}
+.btn-primary:hover{background:#117f77}
+.btn-secondary{display:inline-block;background:var(--surface-2);color:var(--text);padding:8px 16px;border-radius:8px;font-weight:700;border:1px solid var(--line);cursor:pointer;font-size:13px;text-decoration:none}
+.btn-secondary:hover{background:var(--surface-3)}
+.msg-row{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:8px;transition:.15s;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.msg-row:hover{border-color:var(--teal);box-shadow:0 4px 16px rgba(23,43,69,.06)}
+.msg-row.unread{border-left:4px solid var(--teal);background:var(--teal-soft)}
+.msg-from{font-weight:800;color:var(--navy);font-size:14px}
+.msg-subject{font-weight:700;font-size:14px;margin-top:4px}
+.msg-preview{font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:600px}
+.msg-time{font-size:11px;color:var(--muted);text-align:right}
+.empty{padding:60px 20px;text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);color:var(--muted)}
+</style></head><body>
+<div class="university-header"><div class="university-name">LUXMIND UNIVERSITY</div><div class="university-subtitle">INSTITUTIONAL INFORMATION & MANAGEMENT SYSTEM</div></div>
+<div class="topbar">
+  <a href="/sis/rectorate-portal" class="btn-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg><span>Back to Dashboard</span></a>
+  <a href="/sis/rectorate-portal/announcements/new" class="btn-primary">+ New Announcement</a>
+</div>
+<div class="page-header"><h1>Global Announcements</h1><p>Broadcast messages visible across the entire University.</p></div>
+<div class="main-content">
+  <% if (typeof flashMessage !== "undefined" && flashMessage) { %><div class="flash flash-success">✓ <%= flashMessage %></div><% } %>
+  <% if (!announcements || announcements.length === 0) { %><div class="empty"><h3>No announcements</h3><p>Publish your first announcement.</p></div><% } else { %>
+    <% announcements.forEach(a => { %>
+      <div class="msg-row">
+        <div>
+          <div class="msg-from"><%= a.title %></div>
+          <div class="msg-preview"><%= (a.body || "").substring(0, 200) %></div>
+          <div style="margin-top:8px;font-size:11px;color:var(--muted)">
+            Audience: <strong><%= a.audience %></strong> · Priority: <strong><%= a.priority %></strong>
+          </div>
+        </div>
+        <div class="msg-time"><%= new Date(a.created_at).toLocaleString() %><br><strong><%= a.sender_name %></strong></div>
+      </div>
+    <% }) %>
+  <% } %>
+</div>
+</body></html>
+<hr style="margin: 40px 0; border: 0; border-top: 1px solid #e2e8f0;">
+<h3 style="font-size: 16px; font-weight: 800; margin-bottom: 16px;">Your Recently Sent Broadcasts</h3>
+<div style="display: flex; flex-direction: column; gap: 10px;">
+  <% if (typeof recentBroadcasts !== 'undefined' && recentBroadcasts.length > 0) { %>
+    <% recentBroadcasts.forEach(bc => { %>
+      <div style="background: #fff; padding: 16px; border-radius: 8px; border: 1px solid #e2e8f0;">
+        <div style="font-weight: 700; color: #1e293b;"><%= bc.title %></div>
+        <div style="font-size: 13px; color: #475569; margin: 8px 0;"><%= bc.message %></div>
+        <div style="font-size: 11px; color: #94a3b8;"><%= new Date(bc.created_at).toLocaleString() %></div>
+      </div>
+    <% }) %>
+  <% } else { %>
+    <div style="color: #94a3b8; font-size: 13px;">No recent broadcasts sent.</div>
+  <% } %>
+</div>
+</body>
+</html>

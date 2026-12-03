@@ -1,0 +1,17 @@
+<% const { recipients, prefillTo } = contentData; %>
+<div class="content-heading"><div><div class="eyebrow">COMMUNICATION</div><h2>Compose Message</h2><p>Reach your Vice Rector, peer directors, or your staff.</p></div></div>
+<% if (typeof flash !== 'undefined' && flash && flash.error) { %><div class="empty-state" style="border-color:var(--red);color:var(--red);margin-bottom:12px"><%= flash.error %></div><% } %>
+<div class="panel">
+  <form method="POST" action="/sis/directorate-portal/communication/send" style="display:grid;gap:12px;">
+    <label style="font-size:11px;font-weight:700;color:var(--muted)">To</label>
+    <select name="receiver_id" required style="padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text)">
+      <option value="">— Select recipient —</option>
+      <% recipients.forEach(r => { %><option value="<%= r.id %>" <%= (prefillTo && Number(prefillTo) === Number(r.id)) ? 'selected' : '' %>><%= r.full_name %> — <%= r.label %></option><% }) %>
+    </select>
+    <label style="font-size:11px;font-weight:700;color:var(--muted)">What is this about? <span style="font-weight:600;color:var(--muted)">(short title, max 60)</span></label>
+    <input name="subject" maxlength="200" placeholder="Subject" value="<%= (contentData.prefillSubject || '') %>" style="padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text)">
+    <label style="font-size:11px;font-weight:700;color:var(--muted)">Message</label>
+    <textarea name="body" rows="8" required placeholder="Write your message…" style="padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);font:inherit"></textarea>
+    <div><button type="submit" class="term-chip" style="cursor:pointer;background:var(--teal-soft);color:var(--teal);font-weight:800;padding:10px 16px">Send Message</button></div>
+  </form>
+</div>

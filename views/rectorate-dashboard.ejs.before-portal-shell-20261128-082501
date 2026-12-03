@@ -1,0 +1,264 @@
+<%
+const rectorateRows =
+  (typeof tasks !== 'undefined' && Array.isArray(tasks)) ? tasks :
+  (typeof rectorateTasks !== 'undefined' && Array.isArray(rectorateTasks)) ? rectorateTasks : [];
+const rectorateUser =
+  (typeof user !== 'undefined' && user) ? user :
+  (typeof currentUser !== 'undefined' && currentUser) ? currentUser : {};
+const rectorateName =
+  rectorateUser.full_name || rectorateUser.name || rectorateUser.username || 'Rector';
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101c35">
+  <title>Rectorate | LuxMind University</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg:#f3f6fb;--surface:#fff;--surface2:#f7f9fd;--text:#18243a;
+      --muted:#718096;--line:#e5eaf2;--navy:#101c35;--navy2:#1b2d4d;
+      --gold:#d6ad61;--teal:#168c88;--shadow:0 12px 34px rgba(24,42,72,.08);
+      --radius:20px;
+    }
+    html[data-theme="dark"] {
+      color-scheme:dark;--bg:#0c1423;--surface:#131f32;--surface2:#19283e;
+      --text:#edf3fc;--muted:#a2b1c6;--line:#293a53;--navy:#0a1220;
+      --navy2:#14233a;--shadow:0 12px 34px rgba(0,0,0,.22);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:inherit;text-decoration:none}
+    button,select,textarea{font:inherit}
+    .shell{min-height:100vh}
+    .topbar{background:linear-gradient(115deg,var(--navy),var(--navy2));color:#fff;padding:17px clamp(16px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:16px;position:relative}
+    .brand{display:flex;align-items:center;gap:13px;min-width:0}
+    .brand-mark{width:44px;height:44px;border:1px solid rgba(214,173,97,.65);border-radius:14px;display:grid;place-items:center;color:var(--gold);font-weight:900;font-size:20px}
+    .brand-name{font-weight:800;letter-spacing:.12em;font-size:13px}
+    .brand-sub{font-size:11px;color:#b9c7d9;margin-top:4px;letter-spacing:.08em}
+    .top-actions{display:flex;align-items:center;gap:9px}
+    .top-actions a,.icon-btn,.language{height:39px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(255,255,255,.08);color:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0 12px}
+    .icon-btn{width:40px;padding:0;cursor:pointer}
+    .language{max-width:112px;outline:none}
+    .language option{color:#17243a}
+    .profile-dot{width:27px;height:27px;border-radius:50%;background:var(--gold);color:#18243a;display:inline-grid;place-items:center;font-size:12px;font-weight:900;margin-right:8px}
+    .page{max-width:1500px;margin:auto;padding:clamp(18px,3vw,38px)}
+    .welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:25px;flex-wrap:wrap}
+    .eyebrow{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+    h1{font-size:clamp(26px,3vw,38px);letter-spacing:-.04em;margin:7px 0 6px}
+    .welcome p{margin:0;color:var(--muted);font-size:14px}
+    .date-chip{padding:11px 15px;background:var(--surface);border:1px solid var(--line);border-radius:13px;color:var(--muted);font-size:12px;box-shadow:var(--shadow)}
+    .hero{background:linear-gradient(115deg,#152746,#203d5b 68%,#1d6667);color:#fff;border-radius:24px;padding:clamp(22px,4vw,36px);position:relative;overflow:hidden;margin-bottom:22px;box-shadow:var(--shadow)}
+    .hero:after{content:"";position:absolute;width:280px;height:280px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-75px;top:-125px;box-shadow:0 0 0 35px rgba(255,255,255,.035),0 0 0 70px rgba(255,255,255,.025)}
+    .hero-content{position:relative;z-index:1;max-width:760px}
+    .hero-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#e4c98f;font-weight:800}
+    .hero h2{font-size:clamp(22px,3vw,31px);margin:12px 0 9px;letter-spacing:-.025em}
+    .hero p{color:#d1dceb;line-height:1.65;margin:0;max-width:690px;font-size:14px}
+    .hero-foot{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+    .hero-foot span{font-size:11px;padding:8px 11px;border:1px solid rgba(255,255,255,.2);border-radius:30px;color:#e5edf7;background:rgba(255,255,255,.06)}
+    .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:27px 0 13px}
+    .section-head h2{font-size:17px;margin:0;letter-spacing:-.02em}
+    .section-head p{font-size:12px;color:var(--muted);margin:4px 0 0}
+    .overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    .metric{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:18px;box-shadow:var(--shadow);min-width:0}
+    .metric-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .metric-icon{width:37px;height:37px;border-radius:12px;background:var(--surface2);display:grid;place-items:center;font-size:17px}
+    .metric-label{font-size:12px;color:var(--muted);font-weight:650}
+    .metric-value{font-size:27px;font-weight:850;letter-spacing:-.04em;margin-top:13px}
+    .metric-note{font-size:11px;color:var(--muted);margin-top:3px}
+    .workspace-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:16px;align-items:start}
+    .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);min-width:0}
+    .panel h3{font-size:15px;margin:0}
+    .panel-intro{font-size:12px;color:var(--muted);margin:5px 0 16px;line-height:1.5}
+    .task-list{display:grid;gap:10px}
+    .task{border:1px solid var(--line);border-radius:13px;padding:13px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;background:var(--surface2)}
+    .task-title{font-size:13px;font-weight:750;overflow-wrap:anywhere}
+    .task-meta{font-size:11px;color:var(--muted);margin-top:5px}
+    .status{font-size:10px;font-weight:800;border-radius:30px;padding:6px 9px;background:rgba(22,140,136,.12);color:#168c88;white-space:nowrap}
+    .empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:13px}
+    .module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .module{display:block;padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--surface2);transition:transform .18s,border-color .18s}
+    .module:hover{transform:translateY(-2px);border-color:var(--gold)}
+    .module-icon{font-size:20px;margin-bottom:11px}
+    .module strong{display:block;font-size:13px}
+    .module small{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin-top:5px}
+    .broadcast{display:grid;gap:11px}
+    .broadcast textarea{width:100%;min-height:120px;resize:vertical;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:13px;color:var(--text);outline:none}
+    .broadcast textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(22,140,136,.12)}
+    .primary-btn{border:0;border-radius:12px;background:var(--navy2);color:white;font-weight:750;padding:12px 16px;cursor:pointer}
+    .primary-btn:hover{filter:brightness(1.15)}
+    .broadcast-note{font-size:11px;color:var(--muted);line-height:1.5}
+    .footer{padding:24px 0 8px;text-align:center;color:var(--muted);font-size:11px}
+    .mobile-label{display:none}
+    @media(max-width:1000px){.overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-grid{grid-template-columns:1fr}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:600px){
+      .topbar{padding:13px 14px;align-items:flex-start}.brand-mark{width:38px;height:38px}.brand-name{font-size:11px}.brand-sub{font-size:9px}
+      .top-actions{gap:5px;flex-wrap:wrap;justify-content:flex-end}.top-actions a,.language{height:35px;padding:0 8px;font-size:11px}.icon-btn{height:35px;width:35px}
+      .profile-text{display:none}.page{padding:19px 13px}.welcome{align-items:flex-start}.date-chip{width:100%}
+      .overview-grid{gap:9px}.metric{padding:13px}.metric-value{font-size:23px}.metric-label{font-size:11px}
+      .panel{padding:15px}.module-grid{grid-template-columns:1fr 1fr;gap:8px}.module{padding:12px}.module strong{font-size:12px}
+      .hero{border-radius:18px}.task{padding:11px}.status{font-size:9px}
+    }
+    @media(max-width:370px){.module-grid{grid-template-columns:1fr}.brand-sub{display:none}.top-actions a{padding:0 7px}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">L</div>
+      <div>
+        <div class="brand-name">LUXMIND UNIVERSITY</div>
+        <div class="brand-sub">OFFICE OF THE RECTORATE</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a href="/sis/my/profile" title="My profile">
+        <span class="profile-dot"><%= String(rectorateName).trim().charAt(0).toUpperCase() %></span>
+        <span class="profile-text">Profile</span>
+      </a>
+      <select class="language" id="languageSelect" aria-label="Language">
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="rn">Kirundi</option>
+      </select>
+      <a class="icon-btn" href="#tasks" aria-label="Notifications" title="Go to task notifications">♧</a>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle theme" title="Toggle light and dark mode">◐</button>
+      <a href="/sis/logout" title="Sign out">Logout</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="welcome">
+      <div>
+        <div class="eyebrow">Executive administration</div>
+        <h1 id="greeting">Welcome, <%= rectorateName %></h1>
+        <p>University leadership, institutional direction and executive coordination.</p>
+      </div>
+      <div class="date-chip" id="todayDate">Loading date…</div>
+    </section>
+
+    <section class="hero">
+      <div class="hero-content">
+        <div class="hero-label">The Rectorate · Strategic leadership</div>
+        <h2>Lead with clarity. Govern with accountability.</h2>
+        <p>Coordinate institutional priorities, monitor executive responsibilities and maintain oversight of the university’s academic and administrative operations from one executive workspace.</p>
+        <div class="hero-foot">
+          <span>Institutional oversight</span>
+          <span>Executive coordination</span>
+          <span>Governance and accountability</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <div><h2>Executive overview</h2><p>At-a-glance view of the Rectorate workspace</p></div>
+      </div>
+      <div class="overview-grid">
+        <article class="metric"><div class="metric-top"><span class="metric-label">Rectorate tasks</span><span class="metric-icon">▤</span></div><div class="metric-value"><%= rectorateRows.length %></div><div class="metric-note">Tasks currently available to this workspace</div></article>
+        <article class="metric"><div class="metric-top"><span class="metric-label">Governance</span><span class="metric-icon">⚖</span></div><div class="metric-value">01</div><div class="metric-note">Executive governance workspace</div></article>
+        <article class="metric"><div class="metric-top"><span class="metric-label">Leadership</span><span class="metric-icon">♙</span></div><div class="metric-value">—</div><div class="metric-note">Leadership directory integration pending</div></article>
+        <article class="metric"><div class="metric-top"><span class="metric-label">Institutional priorities</span><span class="metric-icon">◎</span></div><div class="metric-value">—</div><div class="metric-note">Priority tracking integration pending</div></article>
+      </div>
+    </section>
+
+    <section class="section-head">
+      <div><h2>Executive workspaces</h2><p>Organized areas of institutional oversight</p></div>
+    </section>
+    <section class="module-grid" aria-label="Executive workspaces">
+      <a class="module" href="#governance"><div class="module-icon">🏛️</div><strong>Academic governance</strong><small>Senate coordination, academic policy and institutional decisions</small></a>
+      <a class="module" href="#quality"><div class="module-icon">✦</div><strong>Quality and accreditation</strong><small>Academic standards, quality assurance and improvement</small></a>
+      <a class="module" href="#finance"><div class="module-icon">◈</div><strong>Finance oversight</strong><small>Institutional financial oversight and executive review</small></a>
+      <a class="module" href="#people"><div class="module-icon">♙</div><strong>Human resources</strong><small>Workforce oversight and institutional staffing matters</small></a>
+      <a class="module" href="#students"><div class="module-icon">▣</div><strong>Student affairs</strong><small>Student welfare, institutional services and key concerns</small></a>
+      <a class="module" href="#audit"><div class="module-icon">⌕</div><strong>Audit and compliance</strong><small>Accountability, risk awareness and compliance oversight</small></a>
+    </section>
+
+    <div class="section-head" id="tasks">
+      <div><h2>Executive task desk</h2><p>Items returned by the existing Rectorate task service</p></div>
+    </div>
+    <section class="workspace-grid">
+      <article class="panel">
+        <h3>Task queue</h3>
+        <p class="panel-intro">Review the current task records available to the Rectorate.</p>
+        <div class="task-list">
+          <% if (rectorateRows.length) { %>
+            <% rectorateRows.forEach(function(task) { %>
+              <div class="task">
+                <div>
+                  <div class="task-title"><%= task.title || task.task_title || task.subject || task.description || 'Rectorate task' %></div>
+                  <div class="task-meta">
+                    <%= task.created_at ? new Date(task.created_at).toLocaleString() : 'Date not provided' %>
+                    <% if (task.assigned_to) { %> · Assigned to: <%= task.assigned_to %><% } %>
+                  </div>
+                </div>
+                <span class="status"><%= task.status || 'Recorded' %></span>
+              </div>
+            <% }); %>
+          <% } else { %>
+            <div class="empty">No Rectorate tasks are currently available.</div>
+          <% } %>
+        </div>
+      </article>
+
+      <article class="panel" id="broadcast">
+        <h3>University broadcast</h3>
+        <p class="panel-intro">Send an institutional message using the existing Rectorate broadcast action.</p>
+        <form class="broadcast" method="POST" action="/sis/rectorate/broadcast">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="text" name="title" required maxlength="200" placeholder="Announcement title" aria-label="Announcement title">
+          <textarea name="message" required maxlength="5000" placeholder="Write an official university announcement…" aria-label="Broadcast message"></textarea>
+          <button class="primary-btn" type="submit">Send university broadcast</button>
+          <div class="broadcast-note">Use this channel for authorized institutional communications. Submitted messages are handled by the existing Rectorate broadcast route.</div>
+        </form>
+      </article>
+    </section>
+
+    <div class="section-head" id="governance"><div><h2>Governance and institutional oversight</h2><p>Executive responsibilities grouped by institutional function</p></div></div>
+    <section class="module-grid">
+      <article class="module" id="quality"><div class="module-icon">✦</div><strong>Quality assurance</strong><small>Monitor institutional standards, programme quality and accreditation priorities.</small></article>
+      <article class="module" id="finance"><div class="module-icon">◈</div><strong>Financial oversight</strong><small>Review institutional financial matters through the authorized finance structure.</small></article>
+      <article class="module" id="people"><div class="module-icon">♙</div><strong>People and administration</strong><small>Coordinate workforce and administrative matters with responsible offices.</small></article>
+      <article class="module" id="students"><div class="module-icon">▣</div><strong>Student affairs</strong><small>Maintain executive visibility over student services and welfare matters.</small></article>
+      <article class="module" id="audit"><div class="module-icon">⌕</div><strong>Audit and compliance</strong><small>Support institutional accountability, internal control and compliance review.</small></article>
+      <article class="module"><div class="module-icon">📜</div><strong>Executive directives</strong><small>Institutional directives and decisions will be connected to their authorized workflow.</small></article>
+    </section>
+
+    <footer class="footer">LUXMIND UNIVERSITY · RECTORATE WORKSPACE</footer>
+  </main>
+</div>
+<script>
+(function(){
+  const root=document.documentElement;
+  const themeKey='luxmind-theme';
+  const savedTheme=localStorage.getItem(themeKey);
+  if(savedTheme==='dark'||savedTheme==='light') root.setAttribute('data-theme',savedTheme);
+  else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches) root.setAttribute('data-theme','dark');
+
+  const themeButton=document.getElementById('themeToggle');
+  themeButton.addEventListener('click',function(){
+    const next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    localStorage.setItem(themeKey,next);
+  });
+
+  const hour=new Date().getHours();
+  const greeting=hour<12?'Good morning ☀️':hour<18?'Good afternoon 🌤️':'Good evening 🌙';
+  document.getElementById('greeting').textContent=greeting+', <%= String(rectorateName).replace(/'/g, "\\'") %>';
+  document.getElementById('todayDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  const languageSelect=document.getElementById('languageSelect');
+  const languageKey='luxmind-language';
+  const savedLanguage=localStorage.getItem(languageKey);
+  if(savedLanguage&&['en','fr','rn'].includes(savedLanguage)) languageSelect.value=savedLanguage;
+  languageSelect.addEventListener('change',function(){
+    localStorage.setItem(languageKey,this.value);
+    document.documentElement.lang=this.value==='rn'?'rn':this.value;
+  });
+})();
+</script>
+</body>
+</html>

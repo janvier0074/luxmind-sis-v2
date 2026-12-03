@@ -1,1481 +1,681 @@
+<% const isRector = (typeof user !== 'undefined' && user && user.position_code === 'RECTOR'); %>
 <!DOCTYPE html>
 <html lang="<%= typeof locale !== 'undefined' && locale ? locale : 'en' %>" data-theme="light">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>Vice Rectorate II | LuxMind University</title>
-  <style>
-    /* ===== DESIGN TOKENS ===== */
-    :root {
-      --bg: #f2f5f9;
-      --surface: #fff;
-      --surface-2: #f7f9fc;
-      --surface-3: #edf2f7;
-      --text: #172b45;
-      --muted: #64748b;
-      --line: #dce4ee;
-      --navy: #173b63;
-      --navy-2: #214f7c;
-      --teal: #159b91;
-      --teal-soft: #e4f5f2;
-      --blue-soft: #eaf2fb;
-      --amber: #a96a13;
-      --amber-soft: #fff4df;
-      --red: #b64141;
-      --red-soft: #fff0f0;
-      --green: #16815e;
-      --green-soft: #e7f6ef;
-      --shadow: 0 12px 32px rgba(23, 43, 69, .08);
-      --radius: 16px;
-      --sidebar: 278px;
-      --header-height: 54px;
-    }
-    html[data-theme="dark"] {
-      --bg: #0e1724;
-      --surface: #162334;
-      --surface-2: #1b2b3f;
-      --surface-3: #22354b;
-      --text: #e8eff8;
-      --muted: #a8b8ca;
-      --line: #2b4058;
-      --navy: #102a47;
-      --navy-2: #244e75;
-      --teal: #42c3b3;
-      --teal-soft: #173c3b;
-      --blue-soft: #1b3550;
-      --amber: #efbd6d;
-      --amber-soft: #46351d;
-      --red: #f08a8a;
-      --red-soft: #452729;
-      --green: #5ed0a4;
-      --green-soft: #173c32;
-      --shadow: 0 12px 32px rgba(0, 0, 0, .25);
-    }
-
-    /* ===== RESET & BASE ===== */
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-    button, a { font: inherit; }
-    a { color: inherit; text-decoration: none; }
-    button { cursor: pointer; }
-    button:focus-visible, a:focus-visible {
-      outline: 3px solid var(--teal);
-      outline-offset: 3px;
-    }
-    .app { min-height: 100vh; }
-
-    /* ===== HEADER ===== */
-    .university-header {
-      background: linear-gradient(110deg, #102d4d, #1d4d78);
-      color: #fff;
-      text-align: center;
-      padding: 18px 20px 16px;
-    }
-    .university-name {
-      font-size: clamp(20px, 2.4vw, 28px);
-      font-weight: 850;
-      letter-spacing: .12em;
-      line-height: 1.2;
-    }
-    .university-subtitle {
-      margin-top: 5px;
-      color: #d5e5f4;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: .17em;
-    }
-    .office-banner {
-      background: var(--surface);
-      border-bottom: 1px solid var(--line);
-      text-align: center;
-      padding: 15px 18px 13px;
-    }
-    .office-banner h1 {
-      font-size: clamp(17px, 2vw, 22px);
-      margin: 0;
-      font-weight: 800;
-      letter-spacing: .025em;
-    }
-    .office-banner p {
-      margin: 3px 0 0;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-    .identity-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      padding: 15px 26px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--line);
-    }
-    .greeting { min-width: 0; }
-    .greeting-label {
-      font-size: 11px;
-      color: var(--teal);
-      font-weight: 800;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-    }
-    .person-name {
-      font-size: clamp(17px, 2vw, 22px);
-      font-weight: 800;
-      line-height: 1.3;
-      margin: 2px 0;
-    }
-    .person-role {
-      font-size: 11px;
-      color: var(--muted);
-      font-weight: 700;
-      letter-spacing: .06em;
-    }
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      flex-shrink: 0;
-    }
-    .header-action {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      min-height: 39px;
-      padding: 0 11px;
-      border: 1px solid var(--line);
-      border-radius: 11px;
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .header-action:hover {
-      border-color: var(--teal);
-      background: var(--teal-soft);
-    }
-    .header-action svg { width: 17px; height: 17px; }
-    .notification-dot {
-      position: absolute;
-      top: 6px;
-      right: 7px;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #e45b5b;
-      border: 1px solid var(--surface);
-    }
-    .header-action.logout { color: var(--red); }
-    .language-select {
-      border: 0;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      font-size: 11px;
-      max-width: 75px;
-    }
-
-    /* ===== PORTAL LAYOUT ===== */
-    .portal-layout {
-      display: grid;
-      grid-template-columns: var(--sidebar) minmax(0, 1fr);
-      min-height: calc(100vh - 190px);
-    }
-    .sidebar {
-      background: var(--surface);
-      border-right: 1px solid var(--line);
-      padding: 17px 13px 24px;
-      min-width: 0;
-    }
-    .sidebar-heading {
-      padding: 4px 10px 13px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 13px;
-    }
-    .sidebar-heading strong {
-      display: block;
-      font-size: 12px;
-      letter-spacing: .07em;
-    }
-    .sidebar-heading span {
-      font-size: 10px;
-      color: var(--muted);
-    }
-    .nav-group { margin: 15px 0; }
-    .nav-group-title {
-      padding: 0 10px 7px;
-      font-size: 9px;
-      font-weight: 850;
-      color: var(--muted);
-      letter-spacing: .13em;
-    }
-    .nav-link {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      padding: 9px 10px;
-      border: 0;
-      border-radius: 10px;
-      background: transparent;
-      color: var(--text);
-      text-align: left;
-      font-size: 12px;
-      font-weight: 600;
-      transition: background .15s, color .15s;
-    }
-    .nav-link:hover { background: var(--surface-2); }
-    .nav-link.active {
-      background: var(--blue-soft);
-      color: var(--navy-2);
-      font-weight: 800;
-    }
-    html[data-theme="dark"] .nav-link.active { color: #a8d7f4; }
-    .nav-link svg {
-      width: 16px;
-      height: 16px;
-      flex: none;
-      color: var(--muted);
-    }
-    .nav-link.active svg { color: var(--teal); }
-    .nav-link .nav-count {
-      margin-left: auto;
-      border-radius: 20px;
-      padding: 1px 7px;
-      background: var(--surface-3);
-      font-size: 10px;
-      color: var(--muted);
-    }
-    .main {
-      min-width: 0;
-      padding: 24px clamp(15px, 2.5vw, 32px) 36px;
-    }
-    .mobile-menu-button { display: none; }
-    .mobile-scrim { display: none; }
-
-    /* ===== CONTENT ===== */
-    .content-heading {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-    .eyebrow {
-      font-size: 10px;
-      color: var(--teal);
-      font-weight: 850;
-      letter-spacing: .13em;
-      text-transform: uppercase;
-    }
-    .content-heading h2 {
-      margin: 3px 0 3px;
-      font-size: clamp(21px, 2.5vw, 27px);
-      letter-spacing: -.025em;
-    }
-    .content-heading p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 12px;
-    }
-    .term-chip {
-      border: 1px solid var(--line);
-      background: var(--surface);
-      border-radius: 999px;
-      padding: 7px 11px;
-      font-size: 11px;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-    .welcome-card {
-      position: relative;
-      overflow: hidden;
-      border-radius: var(--radius);
-      padding: 22px 24px;
-      color: #fff;
-      background: linear-gradient(115deg, #173b63, #23658a);
-      box-shadow: var(--shadow);
-      margin-bottom: 18px;
-    }
-    .welcome-card:after {
-      content: "";
-      position: absolute;
-      width: 230px;
-      height: 230px;
-      border: 1px solid rgba(255, 255, 255, .12);
-      border-radius: 50%;
-      right: -65px;
-      top: -125px;
-      box-shadow: 0 0 0 25px rgba(255, 255, 255, .035), 0 0 0 55px rgba(255, 255, 255, .025);
-    }
-    .welcome-card .eyebrow { color: #a8e8dd; }
-    .welcome-card h3 {
-      position: relative;
-      z-index: 1;
-      margin: 4px 0 5px;
-      font-size: 20px;
-    }
-    .welcome-card p {
-      position: relative;
-      z-index: 1;
-      max-width: 760px;
-      margin: 0;
-      color: #dceaf5;
-      font-size: 12px;
-    }
-    .welcome-meta {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 9px;
-      margin-top: 15px;
-    }
-    .welcome-meta span {
-      border: 1px solid rgba(255, 255, 255, .22);
-      background: rgba(255, 255, 255, .09);
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 10px;
-    }
-    .section-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 22px 0 11px;
-    }
-    .section-title h3 { margin: 0; font-size: 14px; }
-    .section-title span { font-size: 10px; color: var(--muted); }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .kpi-card {
-      min-width: 0;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px;
-      box-shadow: 0 3px 12px rgba(23, 43, 69, .025);
-    }
-    .kpi-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .kpi-label { font-size: 10px; color: var(--muted); font-weight: 700; }
-    .kpi-icon {
-      width: 31px;
-      height: 31px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-      background: var(--blue-soft);
-      color: var(--navy-2);
-    }
-    .kpi-icon svg { width: 16px; height: 16px; }
-    .kpi-value {
-      font-size: 25px;
-      font-weight: 850;
-      line-height: 1.2;
-      margin-top: 9px;
-      letter-spacing: -.04em;
-    }
-    .kpi-note { font-size: 10px; color: var(--muted); margin-top: 4px; }
-    .dashboard-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr);
-      gap: 14px;
-      margin-top: 14px;
-    }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 16px;
-      min-width: 0;
-    }
-    .panel h3 { margin: 0; font-size: 13px; }
-    .panel-subtitle { font-size: 10px; color: var(--muted); margin-top: 3px; }
-    .activity-list { margin-top: 12px; display: grid; gap: 0; }
-    .activity-item {
-      display: grid;
-      grid-template-columns: 32px minmax(0, 1fr) auto;
-      align-items: start;
-      gap: 10px;
-      padding: 11px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .activity-item:last-child { border-bottom: 0; }
-    .activity-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
-      background: var(--surface-3);
-      display: grid;
-      place-items: center;
-      color: var(--navy-2);
-    }
-    .activity-icon svg { width: 15px; height: 15px; }
-    .activity-title { font-size: 11px; font-weight: 750; }
-    .activity-description { font-size: 10px; color: var(--muted); margin-top: 2px; }
-    .activity-time { font-size: 9px; color: var(--muted); white-space: nowrap; }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      border-radius: 99px;
-      padding: 3px 7px;
-      font-size: 9px;
-      font-weight: 750;
-      background: var(--surface-3);
-      color: var(--muted);
-    }
-    .status-pill.pending { background: var(--amber-soft); color: var(--amber); }
-    .status-pill.approved { background: var(--green-soft); color: var(--green); }
-    .status-pill.alert { background: var(--red-soft); color: var(--red); }
-    .office-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .office-card {
-      border: 1px solid var(--line);
-      border-radius: 11px;
-      padding: 12px;
-      background: var(--surface-2);
-    }
-    .office-card strong { display: block; font-size: 11px; }
-    .office-card p { font-size: 10px; color: var(--muted); margin: 4px 0 0; }
-    .empty-state {
-      border: 1px dashed var(--line);
-      border-radius: 11px;
-      padding: 17px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 11px;
-      background: var(--surface-2);
-    }
-    .empty-state strong { display: block; color: var(--text); margin-bottom: 3px; }
-    .data-note {
-      margin-top: 13px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--blue-soft);
-      color: var(--muted);
-      font-size: 10px;
-    }
-    .workspace-canvas { display: none; }
-    .workspace-canvas.active { display: block; }
-    .workspace-intro {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 15px;
-    }
-    .workspace-intro h2 { margin: 5px 0; font-size: 22px; }
-    .workspace-intro p { margin: 0; color: var(--muted); font-size: 12px; max-width: 850px; }
-    .workspace-placeholder {
-      min-height: 240px;
-      display: grid;
-      place-items: center;
-      text-align: center;
-      background: var(--surface);
-      border: 1px dashed var(--line);
-      border-radius: var(--radius);
-      padding: 28px;
-    }
-    .workspace-placeholder .placeholder-icon {
-      width: 54px;
-      height: 54px;
-      border-radius: 16px;
-      background: var(--teal-soft);
-      color: var(--teal);
-      display: grid;
-      place-items: center;
-      margin: 0 auto 12px;
-    }
-    .workspace-placeholder svg { width: 26px; height: 26px; }
-    .workspace-placeholder h3 { margin: 0 0 5px; font-size: 15px; }
-    .workspace-placeholder p { max-width: 520px; margin: 0; color: var(--muted); font-size: 11px; }
-    .back-link {
-      border: 0;
-      background: transparent;
-      color: var(--teal);
-      font-size: 11px;
-      font-weight: 800;
-      padding: 0;
-      margin-bottom: 12px;
-    }
-
-    /* ===== FOOTER ===== */
-    .footer {
-      padding: 17px 26px;
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: 10px;
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--surface);
-    }
-
-    /* ===== RESPONSIVE ===== */
-    @media (max-width: 1100px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .dashboard-grid { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 820px) {
-      .identity-row { padding: 13px 16px; }
-      .portal-layout { display: block; min-height: 0; }
-      .sidebar {
-        position: fixed;
-        z-index: 60;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: min(310px, 86vw);
-        overflow-y: auto;
-        transform: translateX(-105%);
-        transition: transform .22s ease;
-        box-shadow: var(--shadow);
-        padding-top: 20px;
-      }
-      body.sidebar-open .sidebar { transform: translateX(0); }
-      .mobile-scrim {
-        display: block;
-        position: fixed;
-        inset: 0;
-        background: rgba(6, 18, 32, .48);
-        z-index: 55;
-        opacity: 0;
-        visibility: hidden;
-        transition: .2s;
-      }
-      body.sidebar-open .mobile-scrim { opacity: 1; visibility: visible; }
-      .mobile-menu-button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 39px;
-        height: 39px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: var(--surface-2);
-        color: var(--text);
-        flex: none;
-      }
-      .mobile-menu-button svg { width: 19px; height: 19px; }
-      .main { padding: 19px 16px 30px; }
-      .footer { padding: 15px 16px; }
-    }
-    @media (max-width: 560px) {
-      .university-header { padding: 14px 12px 12px; }
-      .university-name { font-size: 19px; letter-spacing: .09em; }
-      .university-subtitle { font-size: 8px; letter-spacing: .11em; }
-      .office-banner { padding: 12px 10px; }
-      .office-banner h1 { font-size: 16px; }
-      .office-banner p { font-size: 9px; letter-spacing: .08em; }
-      .identity-row { align-items: flex-start; gap: 9px; padding: 12px 11px; }
-      .greeting { display: flex; flex-direction: column; justify-content: center; min-height: 39px; }
-      .greeting-label { font-size: 9px; }
-      .person-name { font-size: 14px; }
-      .person-role { font-size: 9px; }
-      .header-actions { gap: 5px; }
-      .header-action { width: 35px; min-height: 35px; padding: 0; border-radius: 9px; }
-      .header-action .action-label { display: none; }
-      .header-action svg { width: 16px; height: 16px; }
-      .mobile-menu-button { width: 35px; height: 35px; }
-      .identity-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-      .content-heading { flex-direction: column; gap: 8px; }
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .kpi-card { padding: 11px; }
-      .kpi-value { font-size: 22px; }
-      .office-grid { grid-template-columns: 1fr; }
-      .activity-item { grid-template-columns: 30px minmax(0, 1fr); }
-      .activity-time { grid-column: 2; }
-      .welcome-card { padding: 18px; }
-      .main { padding: 15px 11px 25px; }
-      .footer { font-size: 9px; flex-direction: column; }
-    }
-    @media (max-width: 360px) {
-      .person-name { font-size: 12px; }
-      .header-actions { gap: 3px; }
-      .header-action { width: 32px; min-height: 32px; }
-      .mobile-menu-button { width: 32px; height: 32px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        scroll-behavior: auto !important;
-        transition: none !important;
-      }
-    }
-
-
-
-/* ===== FINAL PORTAL LAYOUT: RIGHT PANEL OWNS SCROLLING ===== */
-html, body {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    overflow: hidden !important;
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title><%= isRector ? 'Rector' : (user.position_title || 'Rectorate') %> | LuxMind University</title>
+<style>
+:root{
+  --bg:#f2f5f9;--surface:#fff;--surface-2:#f7f9fc;--surface-3:#edf2f7;
+  --text:#172b45;--muted:#64748b;--line:#dce4ee;--navy:#173b63;
+  --navy-2:#214f7c;--teal:#159b91;--teal-soft:#e4f5f2;
+  --blue-soft:#eaf2fb;--amber:#a96a13;--amber-soft:#fff4df;
+  --red:#b64141;--red-soft:#fff0f0;--green:#16815e;--green-soft:#e7f6ef;
+  --shadow:0 12px 32px rgba(23,43,69,.08);--radius:16px;
+  --sidebar:278px;--header-height:54px;
+  --topbar-h:78px;
 }
-
-.app {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
+html[data-theme="dark"]{
+  --bg:#0e1724;--surface:#162334;--surface-2:#1b2b3f;--surface-3:#22354b;
+  --text:#e8eff8;--muted:#a8b8ca;--line:#2b4058;--navy:#102a47;
+  --navy-2:#244e75;--teal:#42c3b3;--teal-soft:#173c3b;
+  --blue-soft:#1b3550;--amber:#efbd6d;--amber-soft:#46351d;
+  --red:#f08a8a;--red-soft:#452729;--green:#5ed0a4;--green-soft:#173c32;
+  --shadow:0 12px 32px rgba(0,0,0,.25);
 }
+*{box-sizing:border-box}
+html,body{height:100%}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5}
+button,a{font:inherit}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.app{min-height:100vh;display:flex;flex-direction:column}
+.university-header{background:linear-gradient(110deg,#102d4d,#1d4d78);color:#fff;text-align:center;padding:10px 20px 10px}
+.university-name{font-size:clamp(16px,1.8vw,22px);font-weight:850;letter-spacing:.12em;line-height:1.2}
+.university-subtitle{margin-top:2px;color:#d5e5f4;font-size:10px;font-weight:700;letter-spacing:.17em}
 
-.portal-layout {
-    display: grid;
-    grid-template-columns: var(--sidebar) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
+
+
+.identity-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px 26px;background:var(--surface);border-bottom:1px solid var(--line)}
+.greeting{min-width:0}
+.greeting-label{font-size:10px;color:var(--teal);font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.person-name{font-size:clamp(15px,1.8vw,19px);font-weight:800;line-height:1.3;margin:2px 0}
+.person-role{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.06em}
+.header-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.header-action{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;padding:0 11px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--text);font-size:12px;font-weight:700}
+.header-action:hover{border-color:var(--teal);background:var(--teal-soft)}
+.header-action svg{width:17px;height:17px}
+.notification-dot{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:#e45b5b;border:1px solid var(--surface)}
+.header-action.logout{color:var(--red)}
+html[data-theme="dark"] .theme-toggle .action-label{font-size:0}
+html[data-theme="dark"] .theme-toggle .action-label::after{content:"Light";font-size:12px}
+.language-select{border:0;background:transparent;color:inherit;font:inherit;font-size:11px;max-width:75px}
+.portal-layout{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);flex:1 1 auto;min-height:0;height:calc(100vh - var(--topbar-h));overflow:hidden}
+.sidebar{background:var(--surface);border-right:1px solid var(--line);padding:20px 14px 24px;min-width:0;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:2px 0 12px rgba(0,0,0,.02)}
+.sidebar-heading{padding:4px 10px 13px;border-bottom:1px solid var(--line);margin-bottom:13px}
+.sidebar-heading strong{display:block;font-size:12px;letter-spacing:.07em}
+.sidebar-heading span{font-size:10px;color:var(--muted)}
+.nav-group{margin:15px 0}
+.nav-group-title{padding:0 10px 7px;font-size:10px;font-weight:850;color:var(--teal);letter-spacing:.1em;opacity:0.9}
+.nav-link{width:100%;display:flex;align-items:center;gap:11px;padding:9px 10px;margin-bottom:2px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left;font-size:12px;font-weight:600;transition:all .15s ease}
+.nav-link:hover{background:var(--blue-soft);color:var(--navy);transform:translateX(2px)}
+.nav-link.active{background:var(--teal-soft);color:var(--teal);font-weight:800;border-left:3px solid var(--teal);padding-left:7px}
+html[data-theme="dark"] .nav-link.active{color:#a8d7f4}
+.nav-link svg{width:16px;height:16px;flex:none;color:var(--muted)}
+.nav-link.active svg{color:var(--teal);transform:scale(1.05)}
+.nav-link .nav-count{margin-left:auto;border-radius:20px;padding:1px 7px;background:var(--surface-3);font-size:10px;color:var(--muted)}
+.main-column{min-width:0;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+.main{min-width:0;padding:24px clamp(15px,2.5vw,32px) 36px;flex:1 0 auto}
+.mobile-menu-button{display:none}
+.mobile-scrim{display:none}
+.content-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.eyebrow{font-size:10px;color:var(--teal);font-weight:850;letter-spacing:.13em;text-transform:uppercase}
+.content-heading h2{margin:3px 0 3px;font-size:clamp(21px,2.5vw,27px);letter-spacing:-.025em}
+.content-heading p{margin:0;color:var(--muted);font-size:12px}
+.term-chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 11px;font-size:11px;color:var(--muted);white-space:nowrap}
+.welcome-card{position:relative;overflow:hidden;border-radius:var(--radius);padding:22px 24px;color:#fff;background:linear-gradient(115deg,#173b63,#23658a);box-shadow:var(--shadow);margin-bottom:18px}
+.welcome-card:after{content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-65px;top:-125px;box-shadow:0 0 0 25px rgba(255,255,255,.035),0 0 0 55px rgba(255,255,255,.025)}
+.welcome-card .eyebrow{color:#a8e8dd}
+.welcome-card h3{position:relative;z-index:1;margin:4px 0 5px;font-size:20px}
+.welcome-card p{position:relative;z-index:1;max-width:760px;margin:0;color:#dceaf5;font-size:12px}
+.welcome-meta{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+.welcome-meta span{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.09);border-radius:8px;padding:5px 9px;font-size:10px}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 11px}
+.section-title h3{margin:0;font-size:14px}
+.section-title span{font-size:10px;color:var(--muted)}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi-card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 3px 12px rgba(23,43,69,.025)}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi-label{font-size:10px;color:var(--muted);font-weight:700}
+.kpi-icon{width:31px;height:31px;border-radius:10px;display:grid;place-items:center;background:var(--blue-soft);color:var(--navy-2)}
+.kpi-icon svg{width:16px;height:16px}
+.kpi-value{font-size:25px;font-weight:850;line-height:1.2;margin-top:9px;letter-spacing:-.04em}
+.kpi-note{font-size:10px;color:var(--muted);margin-top:4px}
+.dashboard-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:14px;margin-top:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.panel h3{margin:0;font-size:13px}
+.panel-subtitle{font-size:10px;color:var(--muted);margin-top:3px}
+.activity-list{margin-top:12px;display:grid;gap:0}
+.activity-item{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:start;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.activity-item:last-child{border-bottom:0}
+.activity-icon{width:30px;height:30px;border-radius:9px;background:var(--surface-3);display:grid;place-items:center;color:var(--navy-2)}
+.activity-icon svg{width:15px;height:15px}
+.activity-title{font-size:11px;font-weight:750}
+.activity-description{font-size:10px;color:var(--muted);margin-top:2px}
+.activity-time{font-size:9px;color:var(--muted);white-space:nowrap}
+.status-pill{display:inline-flex;align-items:center;border-radius:99px;padding:3px 7px;font-size:9px;font-weight:750;background:var(--surface-3);color:var(--muted)}
+.status-pill.pending{background:var(--amber-soft);color:var(--amber)}
+.status-pill.approved{background:var(--green-soft);color:var(--green)}
+.status-pill.alert{background:var(--red-soft);color:var(--red)}
+.office-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.office-card{border:1px solid var(--line);border-radius:11px;padding:12px;background:var(--surface-2)}
+.office-card strong{display:block;font-size:11px}
+.office-card p{font-size:10px;color:var(--muted);margin:4px 0 0}
+.empty-state{border:1px dashed var(--line);border-radius:11px;padding:17px;text-align:center;color:var(--muted);font-size:11px;background:var(--surface-2)}
+.empty-state strong{display:block;color:var(--text);margin-bottom:3px}
+.data-note{margin-top:13px;padding:10px 12px;border-radius:10px;background:var(--blue-soft);color:var(--muted);font-size:10px}
+.workspace-canvas{display:none}
+.workspace-canvas.active{display:block}
+.workspace-intro{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:15px}
+.workspace-intro h2{margin:5px 0;font-size:22px}
+.workspace-intro p{margin:0;color:var(--muted);font-size:12px;max-width:850px}
+.workspace-placeholder{min-height:240px;display:grid;place-items:center;text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);padding:28px}
+.workspace-placeholder .placeholder-icon{width:54px;height:54px;border-radius:16px;background:var(--teal-soft);color:var(--teal);display:grid;place-items:center;margin:0 auto 12px}
+.workspace-placeholder svg{width:26px;height:26px}
+.workspace-placeholder h3{margin:0 0 5px;font-size:15px}
+.workspace-placeholder p{max-width:520px;margin:0;color:var(--muted);font-size:11px}
+.back-link{border:0;background:transparent;color:var(--teal);font-size:11px;font-weight:800;padding:0;margin-bottom:12px}
+.footer{padding:17px 26px;border-top:1px solid var(--line);color:var(--muted);font-size:10px;display:flex;justify-content:space-between;gap:12px;background:var(--surface);flex:0 0 auto}
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid{grid-template-columns:1fr}}
+@media(max-width:820px){
+  .identity-row{padding:13px 16px}
+  .portal-layout{display:block;height:auto;min-height:0;overflow:visible}
+  .main-column{height:auto;overflow:visible}
+  .sidebar{position:fixed;z-index:60;left:0;top:0;bottom:0;width:min(310px,86vw);height:100vh;overflow-y:auto;transform:translateX(-105%);transition:transform .22s ease;box-shadow:var(--shadow);padding-top:20px;border-right:1px solid var(--line)}
+  body.sidebar-open .sidebar{transform:translateX(0)}
+  .mobile-scrim{display:block;position:fixed;inset:0;background:rgba(6,18,32,.48);z-index:55;opacity:0;visibility:hidden;transition:.2s}
+  body.sidebar-open .mobile-scrim{opacity:1;visibility:visible}
+  .mobile-menu-button{display:inline-flex;align-items:center;justify-content:center;width:39px;height:39px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);flex:none}
+  .mobile-menu-button svg{width:19px;height:19px}
+  .main{padding:19px 16px 30px}
+  .footer{padding:15px 16px}
 }
-
-/* LEFT SIDEBAR */
-.portal-layout > .sidebar {
-    grid-column: 1;
-    grid-row: 1;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-    background: #123b3a !important;
-    color: #ffffff !important;
+@media(max-width:560px){
+  .university-header{padding:14px 12px 12px}
+  .university-name{font-size:19px;letter-spacing:.09em}
+  .university-subtitle{font-size:8px;letter-spacing:.11em}
+  
+  
+  
+  .identity-row{align-items:flex-start;gap:9px;padding:12px 11px}
+  .greeting{display:flex;flex-direction:column;justify-content:center;min-height:39px}
+  .greeting-label{font-size:9px}
+  .person-name{font-size:14px}
+  .person-role{font-size:9px}
+  .header-actions{gap:5px}
+  .header-action{width:35px;min-height:35px;padding:0;border-radius:9px}
+  .header-action .action-label{display:none}
+  .header-action svg{width:16px;height:16px}
+  .mobile-menu-button{width:35px;height:35px}
+  .identity-left{display:flex;align-items:center;gap:8px;min-width:0}
+  .content-heading{flex-direction:column;gap:8px}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi-card{padding:11px}
+  .kpi-value{font-size:22px}
+  .office-grid{grid-template-columns:1fr}
+  .activity-item{grid-template-columns:30px minmax(0,1fr)}
+  .activity-time{grid-column:2}
+  .welcome-card{padding:18px}
+  .main{padding:15px 11px 25px}
+  .footer{font-size:9px;flex-direction:column}
 }
+@media(max-width:360px){.person-name{font-size:12px}.header-actions{gap:3px}.header-action{width:32px;min-height:32px}.mobile-menu-button{width:32px;height:32px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 
-.sidebar .university-header {
-    background: transparent !important;
-}
+/* ---- Directorates table (responsive) ---- */
+.table-wrap{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.dir-table{width:100%;border-collapse:collapse;min-width:520px}
+.dir-table thead tr{background:var(--surface-2)}
+.dir-table th{text-align:left;padding:10px 14px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--line);font-weight:800;white-space:nowrap}
+.dir-table td{padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;vertical-align:middle}
+.dir-table tbody tr:last-child td{border-bottom:0}
+.dir-table tbody tr:hover{background:var(--surface-2)}
+.dir-table .dir-name{font-weight:700}
+.dir-table .dir-director{color:var(--muted)}
 
-.sidebar a,
-.sidebar button,
-.sidebar h1,
-.sidebar h2,
-.sidebar h3,
-.sidebar p,
-.sidebar span,
-.sidebar i,
-.sidebar strong {
-    color: #ffffff;
-}
+/* ---- KPI group wrapper: gives visual separation between sections ---- */
+.kpi-group{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 3px 12px rgba(23,43,69,.025)}
+.kpi-group .section-title{margin:0 0 12px}
+.kpi-group .kpi-card{background:var(--surface-2);box-shadow:none}
 
-.sidebar .nav-link {
-    background: transparent;
-}
+/* ---- NET FUNDS card: use tokens, not hardcoded teal ---- */
+.kpi-card.net-card{background:var(--teal-soft);border-color:var(--teal)}
+.kpi-card.net-card .kpi-label{color:var(--teal);font-weight:850}
+.kpi-card.net-card .kpi-value{color:var(--teal)}
+.kpi-card.net-card .kpi-note{color:var(--teal)}
 
-.sidebar .nav-link:hover,
-.sidebar .nav-link.active {
-    background: #1d5a55 !important;
-}
+/* ---- Finance warning banner ---- */
+.finance-warning{margin:0 0 14px;padding:12px 16px;background:var(--amber-soft);border:1px solid var(--amber);border-radius:10px;color:var(--amber);font-size:12px}
+.finance-warning strong{font-weight:850}
 
-/* RIGHT PANEL ITSELF IS THE SCROLL VIEWPORT */
-.right-panel {
-    grid-column: 2;
-    grid-row: 1;
-    display: block;
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    min-height: 0;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
-}
-
-/* Inner wrapper grows naturally with all page content */
-#rightContentScroll {
-    display: block;
-    width: 100%;
-    height: auto !important;
-    min-height: 100%;
-    min-width: 0;
-    overflow: visible !important;
-}
-
-#rightContentScroll > header,
-#rightContentScroll > main,
-#rightContentScroll > footer {
-    position: relative;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-#rightContentScroll > main {
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-}
-
-/* MOBILE */
-@media (max-width: 820px) {
-    .portal-layout {
-        display: block;
-        position: relative;
-        flex: 1 1 auto;
-        width: 100%;
-        height: 100%;
-        min-height: 0;
-    }
-
-    .portal-layout > .sidebar {
-        position: fixed;
-        z-index: 60;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: min(310px, 86vw);
-        height: 100vh;
-        height: 100dvh;
-        max-height: 100dvh;
-        overflow-y: auto;
-    }
-
-    .right-panel {
-        width: 100%;
-        height: 100%;
-        min-height: 0;
-    }
-}
-
-
-/* ===== DIRECT VIEWPORT SCROLL FIX 2026 ===== */
-
-/* Stop the document itself from competing with the workspace */
-html, body {
-    width: 100% !important;
-    height: 100% !important;
-    margin: 0 !important;
-    overflow: hidden !important;
-}
-
-.app {
-    width: 100% !important;
-    height: 100vh !important;
-    height: 100dvh !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-}
-
-/* Sidebar is its own independent scrolling viewport */
-.portal-layout > #portalSidebar {
-    position: fixed !important;
-    z-index: 70 !important;
-    top: 0 !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    width: var(--sidebar) !important;
-    height: 100vh !important;
-    height: 100dvh !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    background: #172554 !important;
-    color: #ffffff !important;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-}
-
-/* Remove parent constraints from the actual scrolling element */
-.right-panel {
-    display: contents !important;
-}
-
-/* This element itself now owns the complete right-side viewport */
-#rightContentScroll {
-    position: fixed !important;
-    z-index: 1 !important;
-    top: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    left: var(--sidebar) !important;
-    width: auto !important;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 0 !important;
-    overflow-x: hidden !important;
-    overflow-y: scroll !important;
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-gutter: stable;
-}
-
-#rightContentScroll > main {
-    width: 100% !important;
-    height: auto !important;
-    min-height: 100% !important;
-    overflow: visible !important;
-    box-sizing: border-box !important;
-}
-
-/* Sidebar contrast */
-#portalSidebar .nav-link {
-    color: #ffffff !important;
-    background: transparent !important;
-}
-
-#portalSidebar .nav-link:hover,
-#portalSidebar .nav-link.active {
-    background: #263b70 !important;
-}
-
-#portalSidebar .nav-group-title,
-#portalSidebar .sidebar-heading,
-#portalSidebar .sidebar-heading strong,
-#portalSidebar .sidebar-heading span,
-#portalSidebar .university-name {
-    color: #ffffff !important;
-}
-
-/* Mobile: preserve slide-out hamburger navigation */
-@media (max-width: 820px) {
-    .portal-layout {
-        display: block !important;
-    }
-
-    .portal-layout > #portalSidebar {
-        width: min(310px, 86vw) !important;
-        transform: translateX(-105%);
-    }
-
-    body.sidebar-open .portal-layout > #portalSidebar {
-        transform: translateX(0);
-    }
-
-    #rightContentScroll {
-        left: 0 !important;
-    }
+@media(max-width:560px){
+  .dir-table{min-width:480px}
+  .dir-table th,.dir-table td{padding:8px 10px}
+  .kpi-group{padding:12px}
 }
 
 </style>
+
+<style>
+  /* Brute force override for active state */
+  .sidebar .nav-link {
+    background: transparent !important;
+    color: var(--text) !important;
+    font-weight: 600 !important;
+    border-left: none !important;
+  }
+  .sidebar .nav-link:hover {
+    background: var(--surface-2) !important;
+    color: var(--navy) !important;
+  }
+  .sidebar .nav-link.active {
+    background: var(--teal-soft) !important;
+    color: var(--teal) !important;
+    font-weight: 800 !important;
+    border-left: 3px solid var(--teal) !important;
+    padding-left: 7px !important;
+  }
+</style>
 </head>
 <body>
-  <%
-    // === SERVER-SIDE DATA PREPARATION ===
-    const currentUser = (typeof user !== 'undefined' && user) ? user : {};
-    const activeAppointments = (typeof appointments !== 'undefined' && Array.isArray(appointments)) ? appointments : [];
-    const appointment = activeAppointments.find(a => String(a.status || '').toLowerCase() === 'active') || activeAppointments[0] || {};
-    const fullName = currentUser.full_name || currentUser.fullname || currentUser.name || currentUser.username || 'Officeholder';
-    const academicTitle = currentUser.academic_title || currentUser.title || '';
-    const displayPerson = [academicTitle, fullName].filter(Boolean).join(' ');
-    const officeLabel = 'VICE RECTORATE II';
-    const portfolioLabel = 'RESEARCH, INNOVATION & POSTGRADUATE DEVELOPMENT';
-    const termLabel = (typeof executiveOverview !== 'undefined' && executiveOverview && executiveOverview.kpi && executiveOverview.kpi.term)
-      ? executiveOverview.kpi.term
-      : 'Academic period not configured';
-    const overview = (typeof executiveOverview !== 'undefined' && executiveOverview) ? executiveOverview : {};
-    const kpi = overview.kpi || {};
-    const senateItems = Array.isArray(overview.senate) ? overview.senate : [];
-    const directiveItems = Array.isArray(overview.directives) ? overview.directives : [];
-    const taskItems = Array.isArray(overview.tasks) ? overview.tasks : [];
-    const crossOfficeActivity = Array.isArray(overview.recentActivity)
-      ? overview.recentActivity
-      : (Array.isArray(overview.activity) ? overview.activity : []);
-    const pendingItems = [...senateItems, ...directiveItems, ...taskItems].filter(x => {
-      const s = String(x.status || '').toLowerCase();
-      return !['approved', 'completed', 'closed', 'rejected', 'archived'].includes(s);
-    });
-    const safeCount = value => Number.isFinite(Number(value)) ? Number(value).toLocaleString() : '—';
+<%
+  const currentUser = (typeof user !== 'undefined' && user) ? user : {};
+  const activeAppointments = (typeof appointments !== 'undefined' && Array.isArray(appointments)) ? appointments : [];
+  const appointment = activeAppointments.find(a => String(a.status || '').toLowerCase() === 'active') || activeAppointments[0] || {};
+  const fullName = currentUser.full_name || currentUser.fullname || currentUser.name || currentUser.username || 'Officeholder';
+  const academicTitle = currentUser.academic_title || currentUser.title || '';
+  const displayPerson = [academicTitle, fullName].filter(Boolean).join(' ');
+  const officeLabel = 'VICE RECTORATE II';
+  const portfolioLabel = 'RESEARCH, INNOVATION & POSTGRADUATE DEVELOPMENT';
+  const termLabel = (typeof executiveOverview !== 'undefined' && executiveOverview && executiveOverview.kpi && executiveOverview.kpi.term)
+    ? executiveOverview.kpi.term
+    : 'Academic period not configured';
+  const overview = (typeof executiveOverview !== 'undefined' && executiveOverview) ? executiveOverview : {};
+  const kpi = overview.kpi || {};
+  const senateItems = Array.isArray(overview.senate) ? overview.senate : [];
+  const directiveItems = Array.isArray(overview.directives) ? overview.directives : [];
+  const taskItems = Array.isArray(overview.tasks) ? overview.tasks : [];
+  const crossOfficeActivity = Array.isArray(overview.recentActivity) ? overview.recentActivity : (Array.isArray(overview.activity) ? overview.activity : []);
+  const pendingItems = [...senateItems, ...directiveItems, ...taskItems].filter(x => {
+    const s = String(x.status || '').toLowerCase();
+    return !['approved','completed','closed','rejected','archived'].includes(s);
+  });
+  const safeCount = value => Number.isFinite(Number(value)) ? Number(value).toLocaleString() : '—';
+  const iconMap = {
+    'Overview':'layout-dashboard','Executive Briefings':'newspaper','Strategic Objectives':'target','Executive Calendar':'calendar-days','Performance Dashboard':'chart-no-axes-combined',
+    'Research Policy & Strategy':'book-open','Research Regulations':'scale','Research Committees':'users','Research Centres & Institutes':'building-2','Faculty Research Coordination':'network','Research Quality Assurance':'badge-check',
+    'Research Proposals':'file-plus','Research Projects':'flask-conical','Researcher Registry':'users-round','Research Teams & Supervisors':'user-round-check','Postgraduate Research':'graduation-cap','Research Progress Monitoring':'chart-line','Research Reports':'file-chart-column',
+    'Research Funding':'wallet','Grant Applications':'hand-coins','Grant Awards':'award','Research Budgets':'calculator','Funding Utilization':'chart-pie','Donor & Sponsor Relations':'handshake',
+    'Institutional Partnerships':'building','International Collaboration':'globe','Memoranda of Understanding':'file-signature','Joint Research Programmes':'git-branch','Visiting Researchers':'plane','Partnership Performance':'chart-bar',
+    'Publications Registry':'book-open','Journals & Editorial Activities':'library','Conferences & Scientific Events':'presentation','Research Dissemination':'megaphone','Institutional Research Repository':'database',
+    'Innovation Programmes':'lightbulb','Technology Transfer':'workflow','Intellectual Property':'file-lock','Patents & Inventions':'stamp','Commercialization':'trending-up','Innovation Partnerships':'handshake',
+    'Research Ethics':'shield-check','Ethics Committee':'users','Compliance Reviews':'clipboard-check','Research Integrity':'scale','Research Risk Register':'alert-triangle','Research Misconduct Cases':'shield-alert',
+    'Directives & Instructions':'file-check','Decisions & Approvals':'clipboard-list','Official Correspondence':'mail','Meetings & Minutes':'calendar-clock','Committee Resolutions':'scroll-text','Office Documents & Registry':'folder-open',
+    'Faculty Research Reports':'file-text','Research Performance Reports':'chart-no-axes-combined','Annual Research Report':'file-bar-chart','Strategic Plan Monitoring':'gauge','Audit & Accountability':'clipboard-check',
+    'Notifications':'bell','Messages':'messages-square','My Profile':'user-circle','Account & Security':'shield','Help & Support':'life-buoy','Logout':'log-out'
+  };
+  const navGroups = isRector ? [
+    {title:'EXECUTIVE',items:['Overview','Executive Briefings','Strategic Objectives','Accreditation','Partnerships','Research','Growth','Executive Calendar','Performance Dashboard']},
+    {title:'STRATEGIC',items:['Accreditation','Partnerships']},
+    {title:'FINANCE & RESOURCES',items:['University Finance','Revenue Overview','Expenses Overview','Net Funds','Budget','Audit']},
+    {title:'GOVERNANCE',items:['University Council','Senate','Appointments','Directives']},
+    {title:'VICE RECTORATES',items:['Vice Rectorate I — Academic','Vice Rectorate II — Research','Vice Rectorate III — Administration','General Secretariat']},
+    {title:'DIRECTORATES',items:['Registrar','Finance','Human Resources','Student Affairs','IT Services','Quality Assurance','Research & Innovation','Library']},
+    {title:'COMMUNICATION',items:['Inbox','Sent','Compose','Rectorate Directives']},
+    {title:'REPORTS',items:['University KPIs','Annual Report','Audit Trail']},
+    {title:'SHARED PORTAL SERVICES',items:['Notifications','Messages','My Profile','Account & Security','Help & Support']}
+  ] : [
+    {title:'EXECUTIVE',items:['Overview','Executive Briefings','Strategic Objectives','Accreditation','Partnerships','Research','Growth','Executive Calendar','Performance Dashboard']},
+    {title:'RESEARCH GOVERNANCE',items:['Research Policy & Strategy','Research Regulations','Research Committees','Research Centres & Institutes','Faculty Research Coordination','Research Quality Assurance']},
+    {title:'RESEARCH OPERATIONS',items:['Research Proposals','Research Projects','Researcher Registry','Research Teams & Supervisors','Postgraduate Research','Research Progress Monitoring','Research Reports']},
+    {title:'FUNDING & FINANCIAL OVERSIGHT',items:['Research Funding','Grant Applications','Grant Awards','Research Budgets','Funding Utilization','Donor & Sponsor Relations']},
+    {title:'PARTNERSHIPS & INTERNATIONALIZATION',items:['Institutional Partnerships','International Collaboration','Memoranda of Understanding','Joint Research Programmes','Visiting Researchers','Partnership Performance']},
+    {title:'PUBLICATIONS & KNOWLEDGE',items:['Publications Registry','Journals & Editorial Activities','Conferences & Scientific Events','Research Dissemination','Institutional Research Repository']},
+    {title:'INNOVATION & INTELLECTUAL PROPERTY',items:['Innovation Programmes','Technology Transfer','Intellectual Property','Patents & Inventions','Commercialization','Innovation Partnerships']},
+    {title:'ETHICS, COMPLIANCE & RISK',items:['Research Ethics','Ethics Committee','Compliance Reviews','Research Integrity','Research Risk Register','Research Misconduct Cases']},
+    {title:'EXECUTIVE ADMINISTRATION',items:['Directives & Instructions','Decisions & Approvals','Official Correspondence','Meetings & Minutes','Committee Resolutions','Office Documents & Registry']},
+    {title:'REPORTING & ACCOUNTABILITY',items:['Faculty Research Reports','Research Performance Reports','Annual Research Report','Strategic Plan Monitoring','Audit & Accountability']},
+    {title:'SHARED PORTAL SERVICES',items:['Notifications','Messages','My Profile','Account & Security','Help & Support']}
+  ];
+  const pageDescriptions = {
+    'Executive Briefings':'Institution-wide briefings and executive information relevant to the Research & Innovation portfolio.',
+    'Strategic Objectives':'Research and innovation objectives, institutional targets, milestones and progress monitoring.',
+    'Executive Calendar':'Scheduled executive meetings, research committee sessions, submission deadlines and institutional events.',
+    'Performance Dashboard':'Verified research, innovation and postgraduate performance indicators across the University.',
+    'Research Policy & Strategy':'University research policies, strategic priorities, approved frameworks and implementation plans.',
+    'Research Regulations':'Research regulations, procedures, standards and institutional requirements.',
+    'Research Committees':'Committee membership, terms of reference, agendas, decisions and follow-up actions.',
+    'Research Centres & Institutes':'Research centres, institutes, leadership, mandates and institutional status.',
+    'Faculty Research Coordination':'Research coordination and activity reported by faculties, departments and academic units.',
+    'Research Quality Assurance':'Research quality standards, reviews, improvement plans and institutional assurance.',
+    'Research Proposals':'Research proposals submitted for institutional consideration and authorized review.',
+    'Research Projects':'Project registration, lifecycle, responsible researchers, milestones and outcomes.',
+    'Researcher Registry':'Institutional researcher profiles, affiliations, expertise and research roles.',
+    'Research Teams & Supervisors':'Research teams, postgraduate supervisors and authorized supervisory assignments.',
+    'Postgraduate Research':'Master’s and doctoral research coordination, progression and supervision oversight.',
+    'Research Progress Monitoring':'Project milestones, progress reports, delays, risks and completion tracking.',
+    'Research Reports':'Research reports submitted by faculties, centres, project teams and committees.',
+    'Research Funding':'Institutional research funding priorities, allocations and funding oversight.',
+    'Grant Applications':'Grant applications, internal assessments, recommendations and decisions.',
+    'Grant Awards':'Awarded grants, conditions, reporting obligations and award progress.',
+    'Research Budgets':'Approved research budgets and financial oversight information.',
+    'Funding Utilization':'Verified expenditure, utilization reports and financial accountability.',
+    'Donor & Sponsor Relations':'Research sponsors, donors, funding partners and institutional engagement.',
+    'Institutional Partnerships':'University-level research partnerships and collaboration agreements.',
+    'International Collaboration':'International research networks, collaborative activities and institutional relations.',
+    'Memoranda of Understanding':'Research-related MoUs, review status, obligations and renewal dates.',
+    'Joint Research Programmes':'Collaborative research programmes and shared institutional initiatives.',
+    'Visiting Researchers':'Visiting scholar arrangements, host units and approved visits.',
+    'Partnership Performance':'Partnership commitments, deliverables, outcomes and review records.',
+    'Publications Registry':'Institutional scholarly publications and verified publication records.',
+    'Journals & Editorial Activities':'Journal affiliations, editorial activities and scholarly publishing initiatives.',
+    'Conferences & Scientific Events':'Research conferences, seminars, symposia and scientific events.',
+    'Research Dissemination':'Knowledge dissemination, public engagement and research communication.',
+    'Institutional Research Repository':'University research outputs and institutional knowledge repository.',
+    'Innovation Programmes':'Innovation initiatives, programmes, incubator activities and progress.',
+    'Technology Transfer':'Technology transfer activities, institutional support and transfer outcomes.',
+    'Intellectual Property':'Intellectual property disclosures, ownership records and protection workflows.',
+    'Patents & Inventions':'Invention disclosures, patent records and related institutional decisions.',
+    'Commercialization':'Research commercialization opportunities, readiness and approved activities.',
+    'Innovation Partnerships':'Innovation ecosystem partners, industry engagement and collaboration.',
+    'Research Ethics':'Ethics governance, submissions, reviews and authorized ethics decisions.',
+    'Ethics Committee':'Ethics committee membership, meetings, review assignments and resolutions.',
+    'Compliance Reviews':'Research compliance checks, findings, corrective actions and follow-up.',
+    'Research Integrity':'Research integrity standards, education, declarations and institutional oversight.',
+    'Research Risk Register':'Research-related institutional risks, mitigation owners and review status.',
+    'Research Misconduct Cases':'Restricted research integrity case administration, subject to assigned permissions.',
+    'Directives & Instructions':'Official instructions and directives issued within the Vice Rectorate’s authority.',
+    'Decisions & Approvals':'Decisions and approval requests assigned to this office under its delegated authority.',
+    'Official Correspondence':'Official incoming and outgoing correspondence for the Vice Rectorate.',
+    'Meetings & Minutes':'Meeting schedules, agendas, minutes, resolutions and action tracking.',
+    'Committee Resolutions':'Approved committee resolutions and their implementation status.',
+    'Office Documents & Registry':'Controlled office documents, records and registry references.',
+    'Faculty Research Reports':'Research reports submitted by faculties and academic units.',
+    'Research Performance Reports':'Consolidated research performance reporting using verified institutional data.',
+    'Annual Research Report':'Annual institutional research achievements, outputs and priorities.',
+    'Strategic Plan Monitoring':'Monitoring of approved strategic objectives, indicators and milestones.',
+    'Audit & Accountability':'Audit findings, accountability records and follow-up actions.',
+    'Notifications':'Institutional notifications available to this authenticated account.',
+    'Messages':'Office-related messages and authorized institutional communication.',
+    'My Profile':'Your account profile and personal institutional information.',
+    'Account & Security':'Account security, password and session-related settings.',
+    'Help & Support':'Guidance and support for the shared Portal 1 environment.'
+  };
+%>
 
-    // === NAVIGATION DEFINITIONS ===
-    const iconMap = {
-      'Overview': 'layout-dashboard',
-      'Executive Briefings': 'newspaper',
-      'Strategic Objectives': 'target',
-      'Executive Calendar': 'calendar-days',
-      'Performance Dashboard': 'chart-no-axes-combined',
-      'Research Policy & Strategy': 'book-open',
-      'Research Regulations': 'scale',
-      'Research Committees': 'users',
-      'Research Centres & Institutes': 'building-2',
-      'Faculty Research Coordination': 'network',
-      'Research Quality Assurance': 'badge-check',
-      'Research Proposals': 'file-plus',
-      'Research Projects': 'flask-conical',
-      'Researcher Registry': 'users-round',
-      'Research Teams & Supervisors': 'user-round-check',
-      'Postgraduate Research': 'graduation-cap',
-      'Research Progress Monitoring': 'chart-line',
-      'Research Reports': 'file-chart-column',
-      'Research Funding': 'wallet',
-      'Grant Applications': 'hand-coins',
-      'Grant Awards': 'award',
-      'Research Budgets': 'calculator',
-      'Funding Utilization': 'chart-pie',
-      'Donor & Sponsor Relations': 'handshake',
-      'Institutional Partnerships': 'building',
-      'International Collaboration': 'globe',
-      'Memoranda of Understanding': 'file-signature',
-      'Joint Research Programmes': 'git-branch',
-      'Visiting Researchers': 'plane',
-      'Partnership Performance': 'chart-bar',
-      'Publications Registry': 'book-open',
-      'Journals & Editorial Activities': 'library',
-      'Conferences & Scientific Events': 'presentation',
-      'Research Dissemination': 'megaphone',
-      'Institutional Research Repository': 'database',
-      'Innovation Programmes': 'lightbulb',
-      'Technology Transfer': 'workflow',
-      'Intellectual Property': 'file-lock',
-      'Patents & Inventions': 'stamp',
-      'Commercialization': 'trending-up',
-      'Innovation Partnerships': 'handshake',
-      'Research Ethics': 'shield-check',
-      'Ethics Committee': 'users',
-      'Compliance Reviews': 'clipboard-check',
-      'Research Integrity': 'scale',
-      'Research Risk Register': 'alert-triangle',
-      'Research Misconduct Cases': 'shield-alert',
-      'Directives & Instructions': 'file-check',
-      'Decisions & Approvals': 'clipboard-list',
-      'Official Correspondence': 'mail',
-      'Meetings & Minutes': 'calendar-clock',
-      'Committee Resolutions': 'scroll-text',
-      'Office Documents & Registry': 'folder-open',
-      'Faculty Research Reports': 'file-text',
-      'Research Performance Reports': 'chart-no-axes-combined',
-      'Annual Research Report': 'file-bar-chart',
-      'Strategic Plan Monitoring': 'gauge',
-      'Audit & Accountability': 'clipboard-check',
-      'Notifications': 'bell',
-      'Messages': 'messages-square',
-      'My Profile': 'user-circle',
-      'Account & Security': 'shield',
-      'Help & Support': 'life-buoy',
-      'Logout': 'log-out'
-    };
-
-    const navGroups = [
-      { title: 'EXECUTIVE', items: ['Overview', 'Executive Briefings', 'Strategic Objectives', 'Executive Calendar', 'Performance Dashboard'] },
-      { title: 'RESEARCH GOVERNANCE', items: ['Research Policy & Strategy', 'Research Regulations', 'Research Committees', 'Research Centres & Institutes', 'Faculty Research Coordination', 'Research Quality Assurance'] },
-      { title: 'RESEARCH OPERATIONS', items: ['Research Proposals', 'Research Projects', 'Researcher Registry', 'Research Teams & Supervisors', 'Postgraduate Research', 'Research Progress Monitoring', 'Research Reports'] },
-      { title: 'FUNDING & FINANCIAL OVERSIGHT', items: ['Research Funding', 'Grant Applications', 'Grant Awards', 'Research Budgets', 'Funding Utilization', 'Donor & Sponsor Relations'] },
-      { title: 'PARTNERSHIPS & INTERNATIONALIZATION', items: ['Institutional Partnerships', 'International Collaboration', 'Memoranda of Understanding', 'Joint Research Programmes', 'Visiting Researchers', 'Partnership Performance'] },
-      { title: 'PUBLICATIONS & KNOWLEDGE', items: ['Publications Registry', 'Journals & Editorial Activities', 'Conferences & Scientific Events', 'Research Dissemination', 'Institutional Research Repository'] },
-      { title: 'INNOVATION & INTELLECTUAL PROPERTY', items: ['Innovation Programmes', 'Technology Transfer', 'Intellectual Property', 'Patents & Inventions', 'Commercialization', 'Innovation Partnerships'] },
-      { title: 'ETHICS, COMPLIANCE & RISK', items: ['Research Ethics', 'Ethics Committee', 'Compliance Reviews', 'Research Integrity', 'Research Risk Register', 'Research Misconduct Cases'] },
-      { title: 'EXECUTIVE ADMINISTRATION', items: ['Directives & Instructions', 'Decisions & Approvals', 'Official Correspondence', 'Meetings & Minutes', 'Committee Resolutions', 'Office Documents & Registry'] },
-      { title: 'REPORTING & ACCOUNTABILITY', items: ['Faculty Research Reports', 'Research Performance Reports', 'Annual Research Report', 'Strategic Plan Monitoring', 'Audit & Accountability'] },
-      { title: 'SHARED PORTAL SERVICES', items: ['Notifications', 'Messages', 'My Profile', 'Account & Security', 'Help & Support'] }
-    ];
-
-    const pageDescriptions = {
-      'Executive Briefings': 'Institution-wide briefings and executive information relevant to the Research & Innovation portfolio.',
-      'Strategic Objectives': 'Research and innovation objectives, institutional targets, milestones and progress monitoring.',
-      'Executive Calendar': 'Scheduled executive meetings, research committee sessions, submission deadlines and institutional events.',
-      'Performance Dashboard': 'Verified research, innovation and postgraduate performance indicators across the University.',
-      'Research Policy & Strategy': 'University research policies, strategic priorities, approved frameworks and implementation plans.',
-      'Research Regulations': 'Research regulations, procedures, standards and institutional requirements.',
-      'Research Committees': 'Committee membership, terms of reference, agendas, decisions and follow-up actions.',
-      'Research Centres & Institutes': 'Research centres, institutes, leadership, mandates and institutional status.',
-      'Faculty Research Coordination': 'Research coordination and activity reported by faculties, departments and academic units.',
-      'Research Quality Assurance': 'Research quality standards, reviews, improvement plans and institutional assurance.',
-      'Research Proposals': 'Research proposals submitted for institutional consideration and authorized review.',
-      'Research Projects': 'Project registration, lifecycle, responsible researchers, milestones and outcomes.',
-      'Researcher Registry': 'Institutional researcher profiles, affiliations, expertise and research roles.',
-      'Research Teams & Supervisors': 'Research teams, postgraduate supervisors and authorized supervisory assignments.',
-      'Postgraduate Research': 'Master’s and doctoral research coordination, progression and supervision oversight.',
-      'Research Progress Monitoring': 'Project milestones, progress reports, delays, risks and completion tracking.',
-      'Research Reports': 'Research reports submitted by faculties, centres, project teams and committees.',
-      'Research Funding': 'Institutional research funding priorities, allocations and funding oversight.',
-      'Grant Applications': 'Grant applications, internal assessments, recommendations and decisions.',
-      'Grant Awards': 'Awarded grants, conditions, reporting obligations and award progress.',
-      'Research Budgets': 'Approved research budgets and financial oversight information.',
-      'Funding Utilization': 'Verified expenditure, utilization reports and financial accountability.',
-      'Donor & Sponsor Relations': 'Research sponsors, donors, funding partners and institutional engagement.',
-      'Institutional Partnerships': 'University-level research partnerships and collaboration agreements.',
-      'International Collaboration': 'International research networks, collaborative activities and institutional relations.',
-      'Memoranda of Understanding': 'Research-related MoUs, review status, obligations and renewal dates.',
-      'Joint Research Programmes': 'Collaborative research programmes and shared institutional initiatives.',
-      'Visiting Researchers': 'Visiting scholar arrangements, host units and approved visits.',
-      'Partnership Performance': 'Partnership commitments, deliverables, outcomes and review records.',
-      'Publications Registry': 'Institutional scholarly publications and verified publication records.',
-      'Journals & Editorial Activities': 'Journal affiliations, editorial activities and scholarly publishing initiatives.',
-      'Conferences & Scientific Events': 'Research conferences, seminars, symposia and scientific events.',
-      'Research Dissemination': 'Knowledge dissemination, public engagement and research communication.',
-      'Institutional Research Repository': 'University research outputs and institutional knowledge repository.',
-      'Innovation Programmes': 'Innovation initiatives, programmes, incubator activities and progress.',
-      'Technology Transfer': 'Technology transfer activities, institutional support and transfer outcomes.',
-      'Intellectual Property': 'Intellectual property disclosures, ownership records and protection workflows.',
-      'Patents & Inventions': 'Invention disclosures, patent records and related institutional decisions.',
-      'Commercialization': 'Research commercialization opportunities, readiness and approved activities.',
-      'Innovation Partnerships': 'Innovation ecosystem partners, industry engagement and collaboration.',
-      'Research Ethics': 'Ethics governance, submissions, reviews and authorized ethics decisions.',
-      'Ethics Committee': 'Ethics committee membership, meetings, review assignments and resolutions.',
-      'Compliance Reviews': 'Research compliance checks, findings, corrective actions and follow-up.',
-      'Research Integrity': 'Research integrity standards, education, declarations and institutional oversight.',
-      'Research Risk Register': 'Research-related institutional risks, mitigation owners and review status.',
-      'Research Misconduct Cases': 'Restricted research integrity case administration, subject to assigned permissions.',
-      'Directives & Instructions': 'Official instructions and directives issued within the Vice Rectorate’s authority.',
-      'Decisions & Approvals': 'Decisions and approval requests assigned to this office under its delegated authority.',
-      'Official Correspondence': 'Official incoming and outgoing correspondence for the Vice Rectorate.',
-      'Meetings & Minutes': 'Meeting schedules, agendas, minutes, resolutions and action tracking.',
-      'Committee Resolutions': 'Approved committee resolutions and their implementation status.',
-      'Office Documents & Registry': 'Controlled office documents, records and registry references.',
-      'Faculty Research Reports': 'Research reports submitted by faculties and academic units.',
-      'Research Performance Reports': 'Consolidated research performance reporting using verified institutional data.',
-      'Annual Research Report': 'Annual institutional research achievements, outputs and priorities.',
-      'Strategic Plan Monitoring': 'Monitoring of approved strategic objectives, indicators and milestones.',
-      'Audit & Accountability': 'Audit findings, accountability records and follow-up actions.',
-      'Notifications': 'Institutional notifications available to this authenticated account.',
-      'Messages': 'Office-related messages and authorized institutional communication.',
-      'My Profile': 'Your account profile and personal institutional information.',
-      'Account & Security': 'Account security, password and session-related settings.',
-      'Help & Support': 'Guidance and support for the shared Portal 1 environment.'
-    };
-  %>
-
-  <div class="app">
-    <!-- ===== HEADER ===== -->
-
-
-    <!-- ===== MOBILE SCRIM ===== -->
-    <div class="mobile-scrim" id="mobileScrim"></div>
-
-    <!-- ===== PORTAL LAYOUT ===== -->
-    <div class="portal-layout">
-      <!-- SIDEBAR -->
-      <aside class="sidebar" id="portalSidebar" aria-label="Vice Rectorate navigation">
-<div class="university-header">
-        <div class="university-name">LUXMIND UNIVERSITY</div>
-
-        <div class="sidebar-heading">
-          <strong>VICE RECTORATE II</strong>
-          <span>Research & Innovation Office</span>
-        </div>
-        <nav id="sidebarNavigation">
-          <% navGroups.forEach(group => { %>
-            <div class="nav-group">
-              <div class="nav-group-title"><%= group.title %></div>
-              <% group.items.forEach(item => { %>
-                <button type="button" class="nav-link <%= item === 'Overview' ? 'active' : '' %>" data-page="<%= item %>" data-icon="<%= iconMap[item] || 'folder' %>">
-                  <span class="nav-symbol" aria-hidden="true"></span>
-                  <span><%= item %></span>
-                  <% if (item === 'Decisions & Approvals' && pendingItems.length) { %>
-                    <span class="nav-count"><%= pendingItems.length %></span>
-                  <% } %>
-                </button>
-              <% }) %>
-            </div>
-          <% }) %>
-        </nav>
-      </aside>
-<div class="right-panel">
-<div class="right-scroll" id="rightContentScroll">
-<header>
-
-        <div class="university-subtitle">INSTITUTIONAL INFORMATION & MANAGEMENT SYSTEM</div>
+<div class="app">
+  <div class="university-header">
+    <div class="university-name">LUXMIND UNIVERSITY</div>
+    <div class="university-subtitle">INSTITUTIONAL INFORMATION & MANAGEMENT SYSTEM</div>
+  </div><div class="identity-row">
+    <div class="identity-left">
+      <button class="mobile-menu-button" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="portalSidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="greeting">
+        <div class="greeting-label" id="timeGreeting">WELCOME</div>
+        <div class="person-name"><%= displayPerson %></div>
+        <div class="person-role"><%= isRector ? 'RECTOR' : (user.position_title || 'VICE RECTOR II') %></div>
       </div>
-      <div class="office-banner">
-        <h1>WELCOME TO THE VICE RECTORATE II</h1>
-        <p><%= portfolioLabel %></p>
+    </div>
+    <div class="header-actions">
+      <a class="header-action" href="/sis/my/profile" title="My profile" aria-label="My profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="action-label">Profile</span>
+      </a>
+      <a class="header-action" href="/sis/rectorate-portal/inbox" title="Inbox" aria-label="Inbox" style="position:relative">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+        <% if (typeof unreadMessages !== "undefined" && unreadMessages > 0) { %>
+          <span style="position:absolute;top:-4px;right:-4px;background:#e45b5b;color:#fff;font-size:10px;font-weight:800;border-radius:50%;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;border:2px solid var(--surface);padding:0 4px"><%= unreadMessages > 99 ? "99+" : unreadMessages %></span>
+        <% } %>
+        <span class="action-label">Inbox</span>
+      </a>
+      <button class="header-action theme-toggle" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode" aria-pressed="false">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <span class="action-label">Dark</span>
+      </button>
+      <div class="header-action" title="Language">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+        <select class="language-select" aria-label="Select language" onchange="window.location.href='/set-language/'+encodeURIComponent(this.value)">
+          <option value="en" <%= (typeof locale !== 'undefined' && locale === 'en') ? 'selected' : '' %>>English</option>
+          <option value="fr" <%= (typeof locale !== 'undefined' && locale === 'fr') ? 'selected' : '' %>>Français</option>
+          <option value="rw" <%= (typeof locale !== 'undefined' && locale === 'rw') ? 'selected' : '' %>>Kirundi</option>
+        </select>
       </div>
-      <div class="identity-row">
-        <div class="identity-left">
-          <button class="mobile-menu-button" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="portalSidebar">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
-          <div class="greeting">
-            <div class="greeting-label" id="timeGreeting">WELCOME</div>
-            <div class="person-name"><%= displayPerson %></div>
-            <div class="person-role">VICE RECTOR II</div>
+      <a class="header-action logout" href="/logout" title="Log out" aria-label="Log out">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span class="action-label">Log out</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="mobile-scrim" id="mobileScrim"></div>
+
+  <div class="portal-layout">
+    <aside class="sidebar" id="portalSidebar">
+      <div class="sidebar-heading" style="text-align:center;padding:16px 10px;border-bottom:1px solid var(--line);margin-bottom:14px">
+        <div style="width:52px;height:52px;margin:0 auto 12px;background:linear-gradient(135deg, var(--navy), var(--teal));color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;box-shadow:0 4px 12px rgba(21,155,145,0.2)">L</div>
+        <strong style="display:block;font-size:12px;letter-spacing:.1em;color:var(--navy)"><%= isRector ? 'LUXMIND RECTORATE' : 'VICE RECTORATE II' %></strong>
+        <span style="display:block;font-size:10px;color:var(--muted);margin-top:2px"><%= isRector ? 'Office of the Rector' : 'Research & Innovation' %></span>
+      </div>
+      <nav id="sidebarNavigation">
+        <%
+          const grouped = {};
+          (typeof menuItems !== "undefined" ? menuItems : []).forEach(item => {
+            if (!grouped[item.group_name]) grouped[item.group_name] = [];
+            grouped[item.group_name].push(item);
+          });
+        %>
+        <% Object.keys(grouped).forEach(groupName => { %>
+          <div class="nav-group">
+            <div class="nav-group-title"><%= groupName %></div>
+            <% grouped[groupName].forEach(item => { %>
+              <a href="<%= item.url %>" class="nav-link" style="text-decoration:none" data-icon="<%= item.icon %>">
+                <span class="nav-symbol" aria-hidden="true"></span>
+                <span><%= item.item_name %></span>
+              </a>
+            <% }) %>
           </div>
-        </div>
-        <div class="header-actions">
-          <a class="header-action" href="/sis/my/profile" title="My profile" aria-label="My profile">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="action-label">Profile</span>
-          </a>
-          <button class="header-action" id="notificationButton" type="button" data-page="Notifications" data-icon="bell" title="Notifications" aria-label="Notifications">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-dot" id="notificationDot" hidden></span><span class="action-label">Notifications</span>
-          </button>
-          <div class="header-action" title="Language">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
-            <select class="language-select" aria-label="Select language" onchange="window.location.href='/set-language/'+encodeURIComponent(this.value)">
-              <option value="en" <%= (typeof locale !== 'undefined' && locale === 'en') ? 'selected' : '' %>>English</option>
-              <option value="fr" <%= (typeof locale !== 'undefined' && locale === 'fr') ? 'selected' : '' %>>Français</option>
-              <option value="rw" <%= (typeof locale !== 'undefined' && locale === 'rw') ? 'selected' : '' %>>Kirundi</option>
-            </select>
-          </div>
-          <a class="header-action logout" href="/logout" title="Log out" aria-label="Log out">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span class="action-label">Log out</span>
-          </a>
-        </div>
-      </div>
-    </header>
+        <% }) %>
+      </nav>
+    </aside>
 
-
-      <!-- MAIN CONTENT -->
+    <div class="main-column" id="mainColumn">
       <main class="main">
-        <!-- OVERVIEW PAGE -->
-        <section id="overviewPage">
-          <div class="content-heading">
-            <div>
-              <div class="eyebrow">PORTAL 1 · EXECUTIVE WORKSPACE</div>
-              <h2>Executive Overview</h2>
-              <p>University-wide developments, executive activity and matters relevant to the Research & Innovation portfolio.</p>
-            </div>
-            <div class="term-chip"><%= termLabel %></div>
+      <section id="overviewPage">
+        <div class="content-heading">
+          <div>
+            <div class="eyebrow">PORTAL 1 · RECTORATE</div>
+            <h2>University Executive Overview</h2>
+            <p>Real-time institutional indicators across students, staff, finance and governance.</p>
           </div>
+          <div class="term-chip">2026-2027 · Fall</div>
+        </div>
 
-          <!-- WELCOME CARD -->
-          <div class="welcome-card">
-            <div class="eyebrow">VICE RECTORATE II · RESEARCH & INNOVATION</div>
-            <h3>University Executive Overview</h3>
-            <p>This workspace brings together institutional developments, reports and activities from across the University, including updates from faculties, directorates, committees and other executive offices that are relevant to your portfolio.</p>
-            <div class="welcome-meta">
-              <span>Office: Vice Rectorate II</span>
-              <span>Portfolio: Research & Innovation</span>
-              <span>Access: Appointment and permission governed</span>
-            </div>
+        <div class="welcome-card">
+          <div class="eyebrow">RECTORATE · UNIVERSITY EXECUTIVE</div>
+          <h3>Institutional Snapshot</h3>
+          <p>Live data from across the University, verified at the database level.</p>
+          <div class="welcome-meta">
+            <span>Office: Rectorate</span>
+            <span>Portfolio: University Executive</span>
+            <span>Access: Appointment and permission governed</span>
           </div>
+        </div>
 
-          <!-- KPI SECTION -->
-          <div class="section-title">
-            <h3>University-wide institutional indicators</h3>
-            <span>Verified data only</span>
-          </div>
-          <div class="kpi-grid">
-            <article class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Students</span>
-                <span class="kpi-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 9l10-5 10 5-10 5L2 9zM6 11v5c4 3 8 3 12 0v-5"/></svg>
-                </span>
-              </div>
-              <div class="kpi-value"><%= safeCount(kpi.students) %></div>
-              <div class="kpi-note">University-wide student population</div>
-            </article>
-            <article class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Faculties</span>
-                <span class="kpi-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/></svg>
-                </span>
-              </div>
-              <div class="kpi-value"><%= safeCount(kpi.faculties) %></div>
-              <div class="kpi-note">Academic faculties and schools</div>
-            </article>
-            <article class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Academic programmes</span>
-                <span class="kpi-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>
-                </span>
-              </div>
-              <div class="kpi-value"><%= safeCount(kpi.programs) %></div>
-              <div class="kpi-note">Programmes across the University</div>
-            </article>
-            <article class="kpi-card">
-              <div class="kpi-top">
-                <span class="kpi-label">Pending executive matters</span>
-                <span class="kpi-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3h8l4 4v14H4V3h4zM8 12h8M8 16h8"/></svg>
-                </span>
-              </div>
-              <div class="kpi-value"><%= safeCount(pendingItems.length) %></div>
-              <div class="kpi-note">Items in the supplied executive feeds</div>
-            </article>
-          </div>
+        <div class="kpi-group"><div class="section-title"><h3>University-wide indicators</h3><span>Live data</span></div>
+        <div class="kpi-grid">
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Students</span></div><div class="kpi-value"><%= safeCount(rectorKPI.students) %></div><div class="kpi-note">Active student population</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Faculties</span></div><div class="kpi-value"><%= safeCount(rectorKPI.faculties) %></div><div class="kpi-note">Academic faculties</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Departments</span></div><div class="kpi-value"><%= safeCount(rectorKPI.departments) %></div><div class="kpi-note">Across all faculties</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Academic Staff</span></div><div class="kpi-value"><%= safeCount(rectorKPI.academic_staff) %></div><div class="kpi-note">Active teaching staff</div></article>
+        </div></div>
 
-          <!-- DASHBOARD GRID -->
-          <div class="dashboard-grid">
-            <!-- ACTIVITY FEED -->
-            <section class="panel">
-              <h3>University-wide activity</h3>
-              <div class="panel-subtitle">Recent developments from executive offices, directorates, faculties and committees</div>
-              <% if (crossOfficeActivity.length) { %>
-                <div class="activity-list">
-                  <% crossOfficeActivity.slice(0, 8).forEach((item) => { %>
-                    <div class="activity-item">
-                      <div class="activity-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg>
-                      </div>
-                      <div>
-                        <div class="activity-title"><%= item.title || item.subject || item.name || 'Institutional update' %></div>
-                        <div class="activity-description"><%= item.description || item.summary || item.office_name || item.department_name || 'University institutional activity' %></div>
-                      </div>
-                      <div class="activity-time"><%= item.created_at ? new Date(item.created_at).toLocaleDateString() : (item.date || '') %></div>
-                    </div>
-                  <% }) %>
-                </div>
-              <% } else { %>
-                <div class="empty-state">
-                  <strong>Institutional activity feed is awaiting its data connection</strong>
-                  When the executive activity feed is connected, this area will show verified updates from other offices, directorates, faculties and committees. No sample events are being presented as real events.
-                </div>
-              <% } %>
-            </section>
+        <div class="kpi-group"><div class="section-title"><h3>Finance &amp; resources</h3><span>Live data</span></div>
+        <div class="kpi-grid">
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Revenue</span></div><div class="kpi-value"><%= safeCount(rectorKPI.revenue) %> BIF</div><div class="kpi-note">All-time collected</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Expenses</span></div><div class="kpi-value"><%= safeCount(rectorKPI.expenses) %> BIF</div><div class="kpi-note">All-time recorded</div></article>
+          <article class="kpi-card net-card"><div class="kpi-top"><span class="kpi-label">NET FUNDS</span></div><div class="kpi-value"><%= safeCount(rectorKPI.net) %> BIF</div><div class="kpi-note" style="color:var(--teal)">Revenue − Expenses</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Pending Appointments</span></div><div class="kpi-value"><%= safeCount(rectorKPI.pending_appointments) %></div><div class="kpi-note">Awaiting approval</div></article>
+        </div></div>
 
-            <!-- PENDING ITEMS -->
+        <div class="kpi-group"><div class="section-title"><h3>Governance &amp; structure</h3><span>Live data</span></div>
+        <div class="kpi-grid">
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Vice Rectorates</span></div><div class="kpi-value"><%= safeCount(rectorKPI.vr_count) %></div><div class="kpi-note">Executive offices</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Directorates</span></div><div class="kpi-value"><%= safeCount(rectorKPI.directorate_count) %></div><div class="kpi-note">Operational units</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Active Directors</span></div><div class="kpi-value"><%= safeCount(rectorKPI.directors) %></div><div class="kpi-note">Active appointments</div></article>
+          <article class="kpi-card"><div class="kpi-top"><span class="kpi-label">Pending Decisions</span></div><div class="kpi-value"><%= safeCount(rectorKPI.pending_appointments) %></div><div class="kpi-note">Require Rector action</div></article>
+        </div></div>
+
+        <div class="section-title"><h3>25 Directorates</h3><span>Cross-office visibility</span></div>
+        <div class="table-wrap">
+          <table class="dir-table">
+            <thead><tr>
+              <th>Directorate</th>
+              <th>Director</th>
+              <th>Status</th>
+            </tr></thead>
+            <tbody>
+              <% directoratesList.forEach(d => { %>
+                <tr>
+                  <td class="dir-name"><%= d.unit_name %></td>
+                  <td class="dir-director"><%= d.director_name || '—' %></td>
+                  <td><span class="status-pill"><%= d.status || 'vacant' %></span></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
             <section class="panel">
               <h3>Executive matters requiring attention</h3>
               <div class="panel-subtitle">Items surfaced from the available executive feeds</div>
               <% if (pendingItems.length) { %>
                 <div class="activity-list">
-                  <% pendingItems.slice(0, 7).forEach((item) => { %>
+                  <% pendingItems.slice(0,7).forEach((item) => { %>
                     <div class="activity-item">
-                      <div class="activity-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M3 12h18"/></svg>
-                      </div>
-                      <div>
-                        <div class="activity-title"><%= item.title || item.subject || item.name || 'Pending matter' %></div>
-                        <div class="activity-description"><%= item.office_name || item.department_name || item.description || 'Originating office not supplied' %></div>
-                        <span class="status-pill pending"><%= item.status || 'Pending' %></span>
-                      </div>
+                      <div class="activity-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M3 12h18"/></svg></div>
+                      <div><div class="activity-title"><%= item.title || item.subject || item.name || 'Pending matter' %></div><div class="activity-description"><%= item.office_name || item.department_name || item.description || 'Originating office not supplied' %></div><span class="status-pill pending"><%= item.status || 'Pending' %></span></div>
                       <div class="activity-time"><%= item.created_at ? new Date(item.created_at).toLocaleDateString() : '' %></div>
                     </div>
                   <% }) %>
                 </div>
               <% } else { %>
-                <div class="empty-state">
-                  <strong>No pending items supplied</strong>
-                  Pending approvals and tasks will appear here when the relevant authorized feeds are connected.
-                </div>
+                <div class="empty-state"><strong>No pending items supplied</strong>Pending approvals and tasks will appear here when the relevant authorized feeds are connected.</div>
               <% } %>
             </section>
           </div>
 
-          <!-- OFFICES SECTION -->
-          <div class="section-title">
-            <h3>University offices and institutional coordination</h3>
-            <span>Cross-office visibility</span>
-          </div>
-          <div class="office-grid">
-            <div class="office-card">
-              <strong>Rectorate</strong>
-              <p>Institutional leadership, strategic direction and executive decisions.</p>
-            </div>
-            <div class="office-card">
-              <strong>Vice Rectorates</strong>
-              <p>Academic, research and institutional development portfolios.</p>
-            </div>
-            <div class="office-card">
-              <strong>General Secretariat</strong>
-              <p>Official records, correspondence, meetings and institutional resolutions.</p>
-            </div>
-            <div class="office-card">
-              <strong>Faculties & Departments</strong>
-              <p>Academic operations, faculty reports and departmental developments.</p>
-            </div>
-            <div class="office-card">
-              <strong>Directorates & Administrative Units</strong>
-              <p>Administrative services, institutional projects and operational reports.</p>
-            </div>
-            <div class="office-card">
-              <strong>University Committees & Councils</strong>
-              <p>Governance matters, committee work and approved recommendations.</p>
-            </div>
-          </div>
-          <div class="data-note">
-            Cross-office visibility is limited to information shared with this office through authorized institutional reporting and permission rules. This overview does not grant authority over another office's records or decisions.
-          </div>
-        </section>
+          </section>
 
-        <!-- WORKSPACE CANVAS (HIDDEN BY DEFAULT) -->
-        <section class="workspace-canvas" id="workspaceCanvas" aria-live="polite">
-          <button type="button" class="back-link" id="backToOverview">← Back to Overview</button>
-          <div class="workspace-intro">
-            <div class="eyebrow">VICE RECTORATE II · WORKSPACE CANVAS</div>
-            <h2 id="workspaceTitle">Workspace</h2>
-            <p id="workspaceDescription">This workspace is part of the Vice Rectorate II portal structure.</p>
-          </div>
-          <div class="workspace-placeholder">
-            <div>
-              <div class="placeholder-icon">
-                <svg id="workspaceIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
-              </div>
-              <h3>Workspace structure reserved</h3>
-              <p>This page is included in the portal navigation and its layout is reserved. Its database connections, controls, approval workflows and detailed content will be implemented in the next development stage. No action is simulated here.</p>
-            </div>
-          </div>
-        </section>
+        
       </main>
 
-
-    <footer class="footer">
-      <span>LuxMind University · Institutional Information & Management System</span>
-      <span>Portal 1 · Vice Rectorate II</span>
-    </footer>
-</div><!-- right-scroll -->
-</div><!-- right-panel -->
-</div><!-- portal-layout -->
-
+      <footer class="footer"><span>LuxMind University · Institutional Information & Management System</span><span>Portal 1 · <%= isRector ? 'Rector' : 'Vice Rectorate II' %></span></footer>
+    </div>
   </div>
+</div>
 
-  <!-- ===== CLIENT-SIDE SCRIPT ===== -->
-  <script>
-    (function() {
-      'use strict';
+<script>
+(function(){
+  const root=document.documentElement;
+  try{
+    const saved=localStorage.getItem('luxmind-rectorate-portal-theme');
+    if(saved==='dark'||saved==='light')root.dataset.theme=saved;
+    else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)root.dataset.theme='dark';
+  }catch(e){}
+  const hour=new Date().getHours();
+  const greeting=hour<12?'GOOD MORNING':hour<17?'GOOD AFTERNOON':'GOOD EVENING';
+  const greetingNode=document.getElementById('timeGreeting');
+  if(greetingNode)greetingNode.textContent=greeting;
 
-      // --- Theme handling ---
-      const root = document.documentElement;
-      try {
-        const saved = localStorage.getItem('luxmind-rectorate-portal-theme');
-        if (saved === 'dark' || saved === 'light') {
-          root.dataset.theme = saved;
-        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          root.dataset.theme = 'dark';
-        }
-      } catch (e) {}
+  const icons={
+    'layout-dashboard':'<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/>',
+    'newspaper':'<path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/>','target':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    'calendar-days':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>','chart-no-axes-combined':'<path d="M3 3v18h18M7 14l4-4 4 3 6-7"/>',
+    'book-open':'<path d="M12 7v14M3 5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2zM21 5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v16a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2z"/>',
+    'scale':'<path d="m12 3 8 4-8 4-8-4 8-4zM4 7v5l-2 4h8l-2-4V7M20 7v5l-2 4h8l-2-4V7M12 11v9M7 21h10"/>',
+    'users':'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6"/>',
+    'building-2':'<path d="M3 21h18M5 21V4h14v17M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/>',
+    'network':'<circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="m10 7-4 9m8-9 4 9M8 19h8"/>',
+    'badge-check':'<path d="M12 3 15 5l4 1 1 4 1 3-2 3-1 4-4 1-2 2-3-2-4-1-1-4-2-3 2-3 1-4 4-1zM8 12l3 3 5-6"/>',
+    'file-plus':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 11v6M9 14h6"/>',
+    'flask-conical':'<path d="M9 3h6M10 3v7l-6 10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1l-6-10V3M8 15h8"/>',
+    'users-round':'<path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8a3 3 0 0 1 0 6M21 21v-2a4 4 0 0 0-3-3.87"/>',
+    'user-round-check':'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 11l2 2 4-4"/>',
+    'graduation-cap':'<path d="m2 10 10-5 10 5-10 5-10-5zM6 12v5c4 3 8 3 12 0v-5M22 10v6"/>',
+    'chart-line':'<path d="M3 3v18h18M7 14l4-4 4 3 6-7"/>','file-chart-column':'<path d="M14 2H6v20h12V8zM14 2v6h6M9 13h6M9 17h6"/>',
+    'wallet':'<path d="M4 6h15a2 2 0 0 1 2 2v12H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14M16 13h5M17 13h.01"/>',
+    'hand-coins':'<path d="M12 8V4M9 6h6M4 13h4l3 3h5a2 2 0 0 0 0-4h-3M4 13l-2 2v5h13l7-6a2 2 0 0 0-3-3l-4 3M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+    'award':'<circle cx="12" cy="8" r="6"/><path d="m8 13-2 9 6-3 6 3-2-9"/>','calculator':'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>',
+    'chart-pie':'<path d="M12 3v9h9A9 9 0 1 1 12 3zM16 3.5A9 9 0 0 1 20.5 8H16z"/>','handshake':'<path d="m3 12 4-4 4 2 3-2 7 4-7 8-5-3-3 1-3-6zM7 8l3-3 4 2 3-2 4 4"/>',
+    'building':'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h3M14 7h3M7 12h3M14 12h3M10 21v-5h4v5"/>','globe':'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+    'file-signature':'<path d="M14 2H6v20h12V8zM14 2v6h6M8 14l2-2 3 3-2 2H8zM14 17l3-3"/>','git-branch':'<circle cx="6" cy="4" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="20" r="2"/><path d="M6 6v12M18 8a6 6 0 0 1-6 6H6"/>',
+    'plane':'<path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/>','chart-bar':'<path d="M3 3v18h18M7 16v-5M12 16V6M17 16v-8"/>','library':'<path d="M4 4h16v17H4zM8 4V2h8v2M8 8h8M8 12h8M8 16h5"/>',
+    'presentation':'<path d="M2 3h20v14H2zM12 17v5M8 22h8M7 8l3 3 3-2 4 3"/>','megaphone':'<path d="m3 11 18-6v14L3 13zM3 11v2M7 14l2 7h4l-3-6"/>',
+    'database':'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 4 18 4 18 0V5M3 12c0 4 18 4 18 0"/>','lightbulb':'<path d="M9 18h6M10 22h4M8 14a7 7 0 1 1 8 0c-1 1-1 2-1 4h-6c0-2 0-3-1-4z"/>',
+    'workflow':'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6h4a3 3 0 0 1 3 3v5M14 17H9a3 3 0 0 1-3-3v-4"/>',
+    'file-lock':'<path d="M14 2H6v20h12V8zM14 2v6h6M9 14h6v5H9zM10 14v-2a2 2 0 0 1 4 0v2"/>','stamp':'<path d="M5 21h14M7 17h10l-1-5H8zM9 12V8a3 3 0 0 1 6 0v4"/>',
+    'trending-up':'<path d="m3 17 6-6 4 4 8-9M15 6h6v6"/>','shield-check':'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM8 12l3 3 5-6"/>',
+    'clipboard-check':'<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M9 4V2h6v2M8 13l3 3 5-6"/>','alert-triangle':'<path d="m10 3-8 15a2 2 0 0 0 2 3h16a2 2 0 0 0 2-3L14 3a2 2 0 0 0-4 0zM12 9v4M12 17h.01"/>',
+    'shield-alert':'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM12 8v5M12 17h.01"/>','file-check':'<path d="M14 2H6v20h12V8zM14 2v6h6M8 14l2 2 5-5"/>',
+    'clipboard-list':'<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M9 4V2h6v2M8 10h8M8 14h8M8 18h5"/>','mail':'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 6 10 7 10-7"/>',
+    'calendar-clock':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h11M16 14v3l2 1"/>','scroll-text':'<path d="M8 3h12v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h2zM8 3v15a3 3 0 0 1-3 3M11 8h6M11 12h6M11 16h4"/>',
+    'folder-open':'<path d="M3 6h7l2 2h9v11H3zM3 9h18l-2 10H5z"/>','file-text':'<path d="M14 2H6v20h12V8zM14 2v6h6M8 13h8M8 17h8"/>',
+    'file-bar-chart':'<path d="M14 2H6v20h12V8zM14 2v6h6M8 17v-3M12 17V9M16 17v-5"/>','gauge':'<path d="M3 16a9 9 0 1 1 18 0M12 13l4-5M6 19h12"/>',
+    'bell':'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>','messages-square':'<path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5z"/>',
+    'user-circle':'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/>','user':'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    'life-buoy':'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m5 5 4 4m6 6 4 4m0-14-4 4m-6 6-4 4"/>','log-out':'<path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
+    'folder':'<path d="M3 5h7l2 2h9v12H3z"/>'
+  };
+  document.querySelectorAll('.nav-link').forEach(button=>{
+    const name=button.dataset.icon||'folder';
+    const symbol=button.querySelector('.nav-symbol');
+    if(symbol)symbol.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(icons[name]||icons.folder)+'</svg>';
+  });
+  const menuButton=document.getElementById('menuToggle');
+  const scrim=document.getElementById('mobileScrim');
+  function closeMenu(){document.body.classList.remove('sidebar-open');if(menuButton)menuButton.setAttribute('aria-expanded','false');}
+  if(menuButton)menuButton.addEventListener('click',()=>{const open=document.body.classList.toggle('sidebar-open');menuButton.setAttribute('aria-expanded',String(open));});
+  if(scrim)scrim.addEventListener('click',closeMenu);
 
-      // --- Time-based greeting ---
-      const hour = new Date().getHours();
-      const greeting = hour < 12 ? 'GOOD MORNING' : hour < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING';
-      const greetingNode = document.getElementById('timeGreeting');
-      if (greetingNode) greetingNode.textContent = greeting;
+  const overviewPage=document.getElementById('overviewPage');
+  const canvas = { classList: { add: () => {}, remove: () => {} }, style: {} }; // Canvas disabled to prevent layout break
+  const title=document.getElementById('workspaceTitle');
+  const description=document.getElementById('workspaceDescription');
+  const iconNode=document.getElementById('workspaceIcon');
+  const links=document.querySelectorAll('.nav-link');
+  const descriptions=<%- JSON.stringify(pageDescriptions) %>;
+  const iconPaths=icons;
+  function openPage(name,iconName){
+    links.forEach(link=>link.classList.toggle('active',link.dataset.page===name));
+    if(name==='Overview'){overviewPage.style.display='block';canvas.classList.remove('active');}
+    else{
+      overviewPage.style.display='block'; // FORCED: keep overview visiblecanvas.classList.add('active');
+      title.textContent=name;
+      description.textContent=descriptions[name]||'This institutional workspace is reserved for a later implementation stage.';
+      iconNode.innerHTML=iconPaths[iconName]||iconPaths.folder;
+    }
+    closeMenu();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  links.forEach(link=>link.addEventListener('click',()=>openPage(link.dataset.page,link.dataset.icon)));
+  document.getElementById('backToOverview').addEventListener('click',()=>openPage('Overview','layout-dashboard'));
+  const notificationButton=document.getElementById('notificationButton');
+  if(notificationButton){notificationButton.addEventListener('click',()=>openPage('Notifications','bell'));}
+  const themeToggle=document.getElementById("themeToggle");
+  const themeIcon=document.getElementById("themeIcon");
+  const sunPath="<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41\"/>";
+  const moonPath="<path d=\"M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z\"/>";
+  function syncThemeUI(){const isDark=document.documentElement.dataset.theme==="dark";if(themeIcon)themeIcon.innerHTML=isDark?sunPath:moonPath;if(themeToggle)themeToggle.setAttribute("aria-pressed",String(isDark));}
+  syncThemeUI();
+  if(themeToggle){themeToggle.addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;try{localStorage.setItem("luxmind-rectorate-portal-theme",next)}catch(e){}syncThemeUI();});}
+})();
+</script>
 
-      // --- Icon library ---
-      const icons = {
-        'layout-dashboard': '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/>',
-        'newspaper': '<path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/>',
-        'target': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
-        'calendar-days': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
-        'chart-no-axes-combined': '<path d="M3 3v18h18M7 14l4-4 4 3 6-7"/>',
-        'book-open': '<path d="M12 7v14M3 5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2zM21 5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v16a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2z"/>',
-        'scale': '<path d="m12 3 8 4-8 4-8-4 8-4zM4 7v5l-2 4h8l-2-4V7M20 7v5l-2 4h8l-2-4V7M12 11v9M7 21h10"/>',
-        'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6"/>',
-        'building-2': '<path d="M3 21h18M5 21V4h14v17M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/>',
-        'network': '<circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="m10 7-4 9m8-9 4 9M8 19h8"/>',
-        'badge-check': '<path d="M12 3 15 5l4 1 1 4 1 3-2 3-1 4-4 1-2 2-3-2-4-1-1-4-2-3 2-3 1-4 4-1zM8 12l3 3 5-6"/>',
-        'file-plus': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 11v6M9 14h6"/>',
-        'flask-conical': '<path d="M9 3h6M10 3v7l-6 10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1l-6-10V3M8 15h8"/>',
-        'users-round': '<path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8a3 3 0 0 1 0 6M21 21v-2a4 4 0 0 0-3-3.87"/>',
-        'user-round-check': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM16 11l2 2 4-4"/>',
-        'graduation-cap': '<path d="m2 10 10-5 10 5-10 5-10-5zM6 12v5c4 3 8 3 12 0v-5M22 10v6"/>',
-        'chart-line': '<path d="M3 3v18h18M7 14l4-4 4 3 6-7"/>',
-        'file-chart-column': '<path d="M14 2H6v20h12V8zM14 2v6h6M9 13h6M9 17h6"/>',
-        'wallet': '<path d="M4 6h15a2 2 0 0 1 2 2v12H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14M16 13h5M17 13h.01"/>',
-        'hand-coins': '<path d="M12 8V4M9 6h6M4 13h4l3 3h5a2 2 0 0 0 0-4h-3M4 13l-2 2v5h13l7-6a2 2 0 0 0-3-3l-4 3M12 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
-        'award': '<circle cx="12" cy="8" r="6"/><path d="m8 13-2 9 6-3 6 3-2-9"/>',
-        'calculator': '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/>',
-        'chart-pie': '<path d="M12 3v9h9A9 9 0 1 1 12 3zM16 3.5A9 9 0 0 1 20.5 8H16z"/>',
-        'handshake': '<path d="m3 12 4-4 4 2 3-2 7 4-7 8-5-3-3 1-3-6zM7 8l3-3 4 2 3-2 4 4"/>',
-        'building': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h3M14 7h3M7 12h3M14 12h3M10 21v-5h4v5"/>',
-        'globe': '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
-        'file-signature': '<path d="M14 2H6v20h12V8zM14 2v6h6M8 14l2-2 3 3-2 2H8zM14 17l3-3"/>',
-        'git-branch': '<circle cx="6" cy="4" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="20" r="2"/><path d="M6 6v12M18 8a6 6 0 0 1-6 6H6"/>',
-        'plane': '<path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/>',
-        'chart-bar': '<path d="M3 3v18h18M7 16v-5M12 16V6M17 16v-8"/>',
-        'library': '<path d="M4 4h16v17H4zM8 4V2h8v2M8 8h8M8 12h8M8 16h5"/>',
-        'presentation': '<path d="M2 3h20v14H2zM12 17v5M8 22h8M7 8l3 3 3-2 4 3"/>',
-        'megaphone': '<path d="m3 11 18-6v14L3 13zM3 11v2M7 14l2 7h4l-3-6"/>',
-        'database': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 4 18 4 18 0V5M3 12c0 4 18 4 18 0"/>',
-        'lightbulb': '<path d="M9 18h6M10 22h4M8 14a7 7 0 1 1 8 0c-1 1-1 2-1 4h-6c0-2 0-3-1-4z"/>',
-        'workflow': '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M10 6h4a3 3 0 0 1 3 3v5M14 17H9a3 3 0 0 1-3-3v-4"/>',
-        'file-lock': '<path d="M14 2H6v20h12V8zM14 2v6h6M9 14h6v5H9zM10 14v-2a2 2 0 0 1 4 0v2"/>',
-        'stamp': '<path d="M5 21h14M7 17h10l-1-5H8zM9 12V8a3 3 0 0 1 6 0v4"/>',
-        'trending-up': '<path d="m3 17 6-6 4 4 8-9M15 6h6v6"/>',
-        'shield-check': '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM8 12l3 3 5-6"/>',
-        'clipboard-check': '<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M9 4V2h6v2M8 13l3 3 5-6"/>',
-        'alert-triangle': '<path d="m10 3-8 15a2 2 0 0 0 2 3h16a2 2 0 0 0 2-3L14 3a2 2 0 0 0-4 0zM12 9v4M12 17h.01"/>',
-        'shield-alert': '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM12 8v5M12 17h.01"/>',
-        'file-check': '<path d="M14 2H6v20h12V8zM14 2v6h6M8 14l2 2 5-5"/>',
-        'clipboard-list': '<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M9 4V2h6v2M8 10h8M8 14h8M8 18h5"/>',
-        'mail': '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 6 10 7 10-7"/>',
-        'calendar-clock': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h11M16 14v3l2 1"/>',
-        'scroll-text': '<path d="M8 3h12v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h2zM8 3v15a3 3 0 0 1-3 3M11 8h6M11 12h6M11 16h4"/>',
-        'folder-open': '<path d="M3 6h7l2 2h9v11H3zM3 9h18l-2 10H5z"/>',
-        'file-text': '<path d="M14 2H6v20h12V8zM14 2v6h6M8 13h8M8 17h8"/>',
-        'file-bar-chart': '<path d="M14 2H6v20h12V8zM14 2v6h6M8 17v-3M12 17V9M16 17v-5"/>',
-        'gauge': '<path d="M3 16a9 9 0 1 1 18 0M12 13l4-5M6 19h12"/>',
-        'bell': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
-        'messages-square': '<path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5z"/>',
-        'user-circle': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/>',
-        'user': '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-        'life-buoy': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m5 5 4 4m6 6 4 4m0-14-4 4m-6 6-4 4"/>',
-        'log-out': '<path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>',
-        'folder': '<path d="M3 5h7l2 2h9v12H3z"/>'
-      };
-
-      // --- Inject sidebar icons ---
-      document.querySelectorAll('.nav-link').forEach(button => {
-        const name = button.dataset.icon || 'folder';
-        const symbol = button.querySelector('.nav-symbol');
-        if (symbol) {
-          symbol.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (icons[name] || icons.folder) + '</svg>';
-        }
-      });
-
-      // --- Mobile menu ---
-      const menuButton = document.getElementById('menuToggle');
-      const scrim = document.getElementById('mobileScrim');
-      function closeMenu() {
-        document.body.classList.remove('sidebar-open');
-        if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
+<script>
+  // Highlight the active sidebar link based on exact URL match
+  document.addEventListener("DOMContentLoaded", function() {
+    // Get current path, remove trailing slash if any
+    let currentPath = window.location.pathname;
+    if (currentPath.endsWith("/") && currentPath.length > 1) {
+      currentPath = currentPath.slice(0, -1);
+    }
+    
+    document.querySelectorAll(".sidebar .nav-link").forEach(link => {
+      const href = link.getAttribute("href");
+      if (!href || href === "#") return;
+      
+      // Exact match ONLY (ignore trailing slashes)
+      let linkPath = href;
+      if (linkPath.endsWith("/") && linkPath.length > 1) {
+        linkPath = linkPath.slice(0, -1);
       }
-      if (menuButton) {
-        menuButton.addEventListener('click', () => {
-          const open = document.body.classList.toggle('sidebar-open');
-          menuButton.setAttribute('aria-expanded', String(open));
-        });
+      
+      if (linkPath === currentPath) {
+        link.classList.add("active");
       }
-      if (scrim) scrim.addEventListener('click', closeMenu);
+    });
+  });
+</script>
 
-      // --- Page navigation ---
-      const overviewPage = document.getElementById('overviewPage');
-      const canvas = document.getElementById('workspaceCanvas');
-      const title = document.getElementById('workspaceTitle');
-      const description = document.getElementById('workspaceDescription');
-      const iconNode = document.getElementById('workspaceIcon');
-      const links = document.querySelectorAll('.nav-link');
-      const descriptions = <%= JSON.stringify(pageDescriptions) %>;
-      const iconPaths = icons;
-
-      function openPage(name, iconName) {
-        links.forEach(link => link.classList.toggle('active', link.dataset.page === name));
-        if (name === 'Overview') {
-          overviewPage.style.display = 'block';
-          canvas.classList.remove('active');
-        } else {
-          overviewPage.style.display = 'none';
-          canvas.classList.add('active');
-          title.textContent = name;
-          description.textContent = descriptions[name] || 'This institutional workspace is reserved for a later implementation stage.';
-          iconNode.innerHTML = iconPaths[iconName] || iconPaths.folder;
-        }
-        closeMenu();
-        document.querySelector('.right-panel')?.scrollTo({ top: 0, behavior: 'smooth' });
+<script>
+  function highlightSidebar() {
+    let currentPath = window.location.pathname.replace(/\/$/, "");
+    const links = document.querySelectorAll(".sidebar .nav-link");
+    
+    links.forEach(link => {
+      const href = link.getAttribute("href");
+      if (!href || href === "#") return;
+      
+      let linkPath = href.replace(/\/$/, "");
+      
+      // If exact match, add active. Otherwise, remove active.
+      if (linkPath === currentPath) {
+        link.classList.add("active");
+      } else {
+        link.classList.remove("active");
       }
+    });
+  }
 
-      links.forEach(link => link.addEventListener('click', () => openPage(link.dataset.page, link.dataset.icon)));
-      document.getElementById('backToOverview').addEventListener('click', () => openPage('Overview', 'layout-dashboard'));
-
-      // --- Notification button ---
-      const notificationButton = document.getElementById('notificationButton');
-      if (notificationButton) {
-        notificationButton.addEventListener('click', () => openPage('Notifications', 'bell'));
-      }
-    })();
-  </script>
+  // Run on load
+  document.addEventListener("DOMContentLoaded", highlightSidebar);
+  // Run again after a tiny delay to catch any late renders
+  setTimeout(highlightSidebar, 100);
+</script>
 </body>
 </html>

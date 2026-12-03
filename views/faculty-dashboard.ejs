@@ -418,7 +418,7 @@
           <i class="fas fa-user-friends main-icon"></i> <%= lang.advising || 'Advising' %> <i class="fas fa-chevron-right arrow"></i>
         </a>
         <ul class="submenu">
-          <li class="menu-item"><a href="/sis/advisor/approvals" class="menu-link"><i class="fas fa-check-circle main-icon"></i> Registration Approvals</a></li>
+          
         <li class="menu-item"><a href="/sis/faculty/advisees" class="menu-link"><i class="fas fa-users main-icon"></i> My Advisees</a></li>
           <li class="menu-item"><a href="#" class="menu-link"><i class="fas fa-clipboard-list main-icon"></i> Advising Notes</a></li>
           <li class="menu-item"><a href="#" class="menu-link"><i class="fas fa-chart-line main-icon"></i> Academic Progress</a></li>
@@ -539,13 +539,22 @@
         </div>
 
 
-<div style="position: relative; margin-right: 1rem;">
-  <a href="/sis/faculty/leave" style="color: #64748b; font-size: 1.2rem; text-decoration: none;">
-    <i class="fas fa-bell"></i>
-  </a>
-  <% if (typeof unreadNotifications !== 'undefined' && unreadNotifications > 0) { %>
-    <span style="position: absolute; top: -5px; right: -5px; background: #ef4444; color: white; border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 800;"><%= unreadNotifications %></span>
-  <% } %>
+<div id="facultyNotifWrapper" style="position: relative; margin-right: 1rem;">
+  <button id="facultyNotifBell" type="button" onclick="toggleFacultyNotifDropdown()" aria-label="Notifications"
+    style="background: transparent; border: 0; color: #64748b; font-size: 1.2rem; cursor: pointer; position: relative; padding: 0.4rem;">
+    <i id="facultyNotifIcon" class="fas fa-bell"></i>
+    <span id="facultyNotifCount" style="display: none; position: absolute; top: -3px; right: -5px; background: #ef4444; color: white; border-radius: 50%; min-width: 18px; height: 18px; padding: 0 3px; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 800;">0</span>
+  </button>
+
+  <div id="facultyNotifDropdown" style="display: none; position: absolute; top: 100%; right: 0; margin-top: 0.5rem; width: 350px; max-width: calc(100vw - 30px); max-height: 450px; overflow-y: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 40px rgba(10,30,50,0.15); z-index: 9999; padding: 0.85rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; padding-bottom: 0.65rem; border-bottom: 1px solid #e2e8f0;">
+      <h3 style="font-size: 0.82rem; font-weight: 800; color: #1e293b; margin: 0;">Notifications</h3>
+      <button type="button" onclick="markAllFacultyNotificationsRead()" style="background: transparent; border: none; color: #2563eb; font-size: 0.65rem; font-weight: 700; cursor: pointer;">Mark all read</button>
+    </div>
+    <div id="facultyNotifList" style="display: flex; flex-direction: column; gap: 0.5rem;">
+      <p style="text-align: center; color: #94a3b8; font-size: 0.75rem; padding: 1rem;">Loading...</p>
+    </div>
+  </div>
 </div>
 
         <div class="user-pill">
@@ -601,10 +610,7 @@
         <span>Grade Entry</span>
       </a>
 
-      <a href="/sis/advisor/approvals" class="tile">
-        <i class="fas fa-check-circle"></i>
-        <span>Approve Registrations</span>
-      </a>
+
 
       <a href="#" class="tile">
         <i class="fas fa-file-upload"></i>
@@ -668,6 +674,107 @@
         ov.classList.toggle('active');
       }
     }
-  </script>
+  
+    function toggleFacultyNotifDropdown() {
+      const dropdown = document.getElementById('facultyNotifDropdown');
+      if (!dropdown) return;
+
+      if (dropdown.style.display === 'none' || dropdown.style.display === '') {
+        dropdown.style.display = 'block';
+        loadFacultyNotifications();
+      } else {
+        dropdown.style.display = 'none';
+      }
+    }
+
+    function escapeFacultyNotificationText(value) {
+      const element = document.createElement('div');
+      element.textContent = value == null ? '' : String(value);
+      return element.innerHTML;
+    }
+
+    async function loadFacultyNotifications() {
+      try {
+        const response = await fetch('/api/notifications');
+        if (!response.ok) throw new Error('Unable to load notifications');
+
+        const data = await response.json();
+        const badge = document.getElementById('facultyNotifCount');
+        const icon = document.getElementById('facultyNotifIcon');
+        const list = document.getElementById('facultyNotifList');
+
+        if (data.unreadCount > 0) {
+          badge.textContent = data.unreadCount > 9 ? '9+' : data.unreadCount;
+          badge.style.display = 'flex';
+          icon.style.color = '#ef4444';
+        } else {
+          badge.style.display = 'none';
+          icon.style.color = '#64748b';
+        }
+
+        if (!data.notifications || data.notifications.length === 0) {
+          list.innerHTML = '<p style="text-align:center;color:#94a3b8;font-size:0.75rem;padding:1rem;">No notifications</p>';
+          return;
+        }
+
+        list.innerHTML = data.notifications.map(n => {
+          const id = JSON.stringify(String(n.id)).replace(/'/g, '&#39;');
+          const link = JSON.stringify(String(n.link || '/sis/faculty')).replace(/'/g, '&#39;');
+          const unread = Number(n.is_read) === 0;
+          return `
+            <div onclick='openFacultyNotification(${id}, ${link})'
+              style="padding:0.65rem;border-radius:8px;background:${unread ? '#eff6ff' : '#f8fafc'};border:1px solid ${unread ? '#bfdbfe' : '#e2e8f0'};cursor:pointer;">
+              <div style="font-size:0.73rem;font-weight:800;color:${unread ? '#1e293b' : '#64748b'};margin-bottom:0.2rem;">
+                ${unread ? '● ' : ''}${escapeFacultyNotificationText(n.title)}
+              </div>
+              <div style="font-size:0.68rem;color:#64748b;line-height:1.4;">
+                ${escapeFacultyNotificationText(n.body)}
+              </div>
+              <div style="font-size:0.6rem;color:#94a3b8;margin-top:0.3rem;">
+                ${new Date(n.created_at).toLocaleString()}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('Failed to load faculty notifications:', err);
+      }
+    }
+
+    async function openFacultyNotification(id, link) {
+      try {
+        await fetch('/api/notifications/' + encodeURIComponent(id) + '/read', {
+          method: 'POST'
+        });
+      } catch (err) {
+        console.error('Failed to mark notification as read:', err);
+      }
+      window.location.href = link;
+    }
+
+    async function markAllFacultyNotificationsRead() {
+      try {
+        const response = await fetch('/api/notifications/read-all', {
+          method: 'POST'
+        });
+        if (!response.ok) throw new Error('Unable to mark notifications as read');
+        await loadFacultyNotifications();
+      } catch (err) {
+        console.error('Failed to mark all notifications as read:', err);
+      }
+    }
+
+    loadFacultyNotifications();
+    setInterval(loadFacultyNotifications, 30000);
+
+    document.addEventListener('click', event => {
+      const wrapper = document.getElementById('facultyNotifWrapper');
+      const dropdown = document.getElementById('facultyNotifDropdown');
+      if (wrapper && dropdown && !wrapper.contains(event.target)) {
+        dropdown.style.display = 'none';
+      }
+    });
+
+</script>
 </body>
 </html>

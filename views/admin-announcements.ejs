@@ -74,6 +74,7 @@
       <div class="form-card">
         <h3><i class="fas fa-plus-circle" style="color: var(--amber);"></i> New Announcement</h3>
         <form method="POST" action="/sis/admin/announcements/new">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <div class="form-group">
             <label>Title</label>
             <input type="text" name="title" class="form-control" placeholder="e.g. Campus Closed for Holiday" required>

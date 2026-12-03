@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activate LuxMind Account</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#eef3f9;font-family:Arial,sans-serif;color:#172b45}
+.panel{width:100%;max-width:460px;background:white;padding:34px;border-radius:16px;box-shadow:0 12px 40px #142d4b19}
+h1{font-size:25px}
+p{color:#607086;line-height:1.6}
+label{display:block;margin:18px 0 7px;font-weight:600}
+input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+button{width:100%;margin-top:24px;padding:14px;border:0;border-radius:8px;background:#123b68;color:white;font-size:16px;font-weight:bold;cursor:pointer}
+.error{color:#b42318}
+.brand{color:#2563a6;font-weight:bold;margin-bottom:24px}
+</style>
+</head>
+<body>
+<main class="panel">
+<div class="brand">LUXMIND UNIVERSITY</div>
+<% if (invalid) { %>
+<h1>Activation link unavailable</h1>
+<p>This link is invalid, expired, or already used. Contact the Registrar.</p>
+<% } else { %>
+<h1>Activate your account</h1>
+<p>Welcome, <strong><%= fullName %></strong>. Create your personal password.</p>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<form method="POST" action="/activate/<%= encodeURIComponent(token) %>">
+<input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<label for="password">New password</label>
+<input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+<label for="confirmPassword">Confirm new password</label>
+<input id="confirmPassword" name="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+<button type="submit">Activate account</button>
+</form>
+<p>Your password must contain at least 12 characters.</p>
+<% } %>
+</main>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<% const { message, thread } = contentData; const meId = Number(message.me_id); %>
+<div class="content-heading">
+  <div>
+    <div class="eyebrow">COMMUNICATION · OFFICIAL CORRESPONDENCE</div>
+    <h2><%= message.subject || '(no subject)' %></h2>
+    <p>Conversation with <%= message.other_name %><%= message.other_role ? ' · ' + message.other_role : '' %> · <%= thread.length %> message<%= thread.length === 1 ? '' : 's' %></p>
+  </div>
+  <a href="/sis/directorate-portal/communication/inbox" class="term-chip">← Inbox</a>
+</div>
+
+<% thread.forEach(m => { const mine = Number(m.sender_id) === meId; %>
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px">
+      <div style="font-size:12px;font-weight:800">
+        <%= mine ? 'You' : m.sender_name %>
+        <span style="font-weight:600;color:var(--muted);font-size:10px"> → <%= mine ? m.receiver_name : 'You' %></span>
+      </div>
+      <div style="font-size:10px;color:var(--muted);white-space:nowrap"><%= new Date(m.created_at).toLocaleString() %></div>
+    </div>
+    <% if (m.subject) { %><div style="font-size:11px;color:var(--muted);margin-bottom:6px"><strong>Subject:</strong> <%= m.subject %></div><% } %>
+    <div style="white-space:pre-wrap;line-height:1.7;font-size:12.5px"><%= m.body %></div>
+  </div>
+<% }) %>
+
+<div class="panel">
+  <h3 style="margin-bottom:8px">Reply</h3>
+  <form method="POST" action="/sis/directorate-portal/communication/send" style="display:grid;gap:10px">
+    <input type="hidden" name="receiver_id" value="<%= message.other_id %>">
+    <label style="font-size:11px;font-weight:700;color:var(--muted)">Subject</label>
+    <input name="subject" maxlength="60" value="<%= message.subject ? 'Re: ' + (message.subject || '').replace(/^\s*Re:\s*/i,'') : '' %>" placeholder="Subject" style="padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);font:inherit">
+    <label style="font-size:11px;font-weight:700;color:var(--muted)">Message</label>
+    <textarea name="body" rows="6" required placeholder="Write your reply…" style="padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);font:inherit"></textarea>
+    <div><button type="submit" class="term-chip" style="cursor:pointer;background:var(--teal-soft);color:var(--teal);font-weight:800;padding:10px 16px">Send Reply</button></div>
+  </form>
+</div>

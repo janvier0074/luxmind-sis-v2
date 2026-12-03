@@ -1,0 +1,9 @@
+<% const { sent } = contentData; %>
+<div class="content-heading"><div><div class="eyebrow">COMMUNICATION</div><h2>Sent</h2><p>Messages you have sent.</p></div><a href="/sis/directorate-portal/communication/compose" class="term-chip" style="cursor:pointer">+ Compose</a></div>
+<div class="panel">
+  <% if (!sent.length) { %><div class="empty-state">You have not sent any messages.</div><% } else { %>
+  <table class="data-table"><thead><tr><th>To</th><th>Subject</th><th>Sent</th><th>Status</th></tr></thead><tbody>
+  <% sent.forEach(m => { %><tr><td style="color:var(--muted);font-size:11px"><%= m.receiver_name %></td><td style="font-weight:800"><%= m.subject || '(no subject)' %></td><td><%= new Date(m.created_at).toLocaleString() %></td><td><span class="status-pill"><%= Number(m.is_read) ? 'read' : 'delivered' %></span></td></tr><% }) %>
+  </tbody></table>
+  <% } %>
+</div>

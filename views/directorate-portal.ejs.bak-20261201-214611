@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="<%= typeof locale !== 'undefined' && locale ? locale : 'en' %>" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title><%= directorate.name %> | LuxMind University</title>
+<style>
+:root{
+  --bg:#f2f5f9;--surface:#fff;--surface-2:#f7f9fc;--surface-3:#edf2f7;
+  --text:#172b45;--muted:#64748b;--line:#dce4ee;--navy:#173b63;
+  --navy-2:#214f7c;--teal:#159b91;--teal-soft:#e4f5f2;
+  --blue-soft:#eaf2fb;--amber:#a96a13;--amber-soft:#fff4df;
+  --red:#b64141;--red-soft:#fff0f0;--green:#16815e;--green-soft:#e7f6ef;
+  --shadow:0 12px 32px rgba(23,43,69,.08);--radius:16px;
+  --sidebar:278px;--topbar-h:190px;
+}
+html[data-theme="dark"]{
+  --bg:#0e1724;--surface:#162334;--surface-2:#1b2b3f;--surface-3:#22354b;
+  --text:#e8eff8;--muted:#a8b8ca;--line:#2b4058;--navy:#102a47;
+  --navy-2:#244e75;--teal:#42c3b3;--teal-soft:#173c3b;
+  --blue-soft:#1b3550;--amber:#efbd6d;--amber-soft:#46351d;
+  --red:#f08a8a;--red-soft:#452729;--green:#5ed0a4;--green-soft:#173c32;
+  --shadow:0 12px 32px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5}
+button,a{font:inherit}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.app{min-height:100vh;display:flex;flex-direction:column}
+
+/* HEADER STACK */
+.university-header{background:linear-gradient(110deg,#102d4d,#1d4d78);color:#fff;text-align:center;padding:10px 20px}
+.university-name{font-size:clamp(16px,1.8vw,22px);font-weight:850;letter-spacing:.12em;line-height:1.2}
+.university-subtitle{margin-top:2px;color:#d5e5f4;font-size:10px;font-weight:700;letter-spacing:.17em}
+.identity-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:8px 26px;background:var(--surface);border-bottom:1px solid var(--line)}
+.greeting{min-width:0}
+.greeting-label{font-size:10px;color:var(--teal);font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.person-name{font-size:clamp(15px,1.8vw,19px);font-weight:800;line-height:1.3;margin:2px 0}
+.person-role{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.06em}
+.header-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.header-action{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;padding:0 11px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--text);font-size:12px;font-weight:700}
+.header-action:hover{border-color:var(--teal);background:var(--teal-soft)}
+.header-action svg{width:17px;height:17px}
+.header-action.logout{color:var(--red)}
+.language-select{border:0;background:transparent;color:inherit;font:inherit;font-size:11px;max-width:75px}
+.notification-badge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#e23b3b;color:#fff;font-size:9px;font-weight:800;line-height:16px;text-align:center;border:1px solid var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.notification-dot{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:#e45b5b;border:1px solid var(--surface)}
+
+/* LAYOUT */
+.portal-layout{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);flex:1 1 auto;min-height:0;height:calc(100vh - var(--topbar-h));overflow:hidden}
+.sidebar{background:var(--surface);border-right:1px solid var(--line);padding:17px 13px 24px;min-width:0;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sidebar-heading{padding:4px 10px 13px;border-bottom:1px solid var(--line);margin-bottom:13px}
+.sidebar-heading strong{display:block;font-size:12px;letter-spacing:.07em}
+.sidebar-heading span{font-size:10px;color:var(--muted)}
+.nav-group{margin:15px 0}
+.nav-group-title{padding:0 10px 7px;font-size:9px;font-weight:850;color:var(--muted);letter-spacing:.13em;text-transform:uppercase}
+.nav-link{width:100%;display:flex;align-items:center;gap:11px;padding:9px 10px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left;font-size:12px;font-weight:600;transition:background .15s,color .15s;cursor:pointer;text-decoration:none}
+.nav-link:hover{background:var(--surface-2)}
+.nav-link.active{background:var(--blue-soft);color:var(--navy-2);font-weight:800}
+html[data-theme="dark"] .nav-link.active{color:#a8d7f4}
+.nav-link svg{width:16px;height:16px;flex:none;color:var(--muted)}
+.nav-link.active svg{color:var(--teal)}
+.nav-link .nav-count{margin-left:auto;border-radius:20px;padding:1px 7px;background:var(--surface-3);font-size:10px;color:var(--muted)}
+.main-column{min-width:0;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+.main{min-width:0;padding:24px clamp(15px,2.5vw,32px) 36px;flex:1 0 auto}
+.footer{padding:17px 26px;border-top:1px solid var(--line);color:var(--muted);font-size:10px;display:flex;justify-content:space-between;gap:12px;background:var(--surface);flex:0 0 auto}
+
+/* CONTENT PRIMITIVES (available to all directorate views) */
+.content-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.eyebrow{font-size:10px;color:var(--teal);font-weight:850;letter-spacing:.13em;text-transform:uppercase}
+.content-heading h2{margin:3px 0;font-size:clamp(21px,2.5vw,27px);letter-spacing:-.025em}
+.content-heading p{margin:0;color:var(--muted);font-size:12px}
+.term-chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 11px;font-size:11px;color:var(--muted);white-space:nowrap}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi-card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 3px 12px rgba(23,43,69,.025)}
+.kpi-label{font-size:10px;color:var(--muted);font-weight:700}
+.kpi-value{font-size:25px;font-weight:850;line-height:1.2;margin-top:9px;letter-spacing:-.04em}
+.kpi-note{font-size:10px;color:var(--muted);margin-top:4px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;margin-bottom:14px}
+.panel h3{margin:0 0 10px;font-size:13px}
+.empty-state{border:1px dashed var(--line);border-radius:11px;padding:17px;text-align:center;color:var(--muted);font-size:11px;background:var(--surface-2)}
+.status-pill{display:inline-flex;align-items:center;border-radius:99px;padding:3px 7px;font-size:9px;font-weight:750;background:var(--surface-3);color:var(--muted)}
+.data-table{width:100%;border-collapse:collapse;font-size:12px}
+.data-table th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.data-table td{padding:10px;border-bottom:1px solid var(--line)}
+.data-table tr:last-child td{border-bottom:0}
+
+/* MOBILE */
+.mobile-menu-button{display:none}
+.mobile-scrim{display:none}
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){
+  .identity-row{padding:13px 16px}
+  .portal-layout{display:block;height:auto;min-height:0;overflow:visible}
+  .main-column{height:auto;overflow:visible}
+  .sidebar{position:fixed;z-index:60;left:0;top:0;bottom:0;width:min(310px,86vw);height:100vh;overflow-y:auto;transform:translateX(-105%);transition:transform .22s ease;box-shadow:var(--shadow);padding-top:20px;border-right:1px solid var(--line)}
+  body.sidebar-open .sidebar{transform:translateX(0)}
+  .mobile-scrim{display:block;position:fixed;inset:0;background:rgba(6,18,32,.48);z-index:55;opacity:0;visibility:hidden;transition:.2s}
+  body.sidebar-open .mobile-scrim{opacity:1;visibility:visible}
+  .mobile-menu-button{display:inline-flex;align-items:center;justify-content:center;width:39px;height:39px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);flex:none}
+  .mobile-menu-button svg{width:19px;height:19px}
+  .main{padding:19px 16px 30px}
+  .footer{padding:15px 16px}
+}
+@media(max-width:560px){
+  .university-header{padding:14px 12px 12px}
+  .university-name{font-size:19px;letter-spacing:.09em}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi-value{font-size:22px}
+  .content-heading{flex-direction:column;gap:8px}
+  .header-action .action-label{display:none}
+  .header-action{width:35px;min-height:35px;padding:0;border-radius:9px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+@media(max-width:820px){
+  body.hide-sidebar-mobile .portal-layout{display:block;height:auto;min-height:0;overflow:visible}
+  body.hide-sidebar-mobile .portal-layout > aside.sidebar{display:block;position:fixed;transform:translateX(-105%);left:0;top:0;bottom:0;width:min(310px,86vw);height:100vh;overflow-y:auto;z-index:60;box-shadow:var(--shadow);border-right:1px solid var(--line)}
+  body.hide-sidebar-mobile.sidebar-open .portal-layout > aside.sidebar{transform:translateX(0)}
+  body.hide-sidebar-mobile .portal-layout > aside.sidebar[data-hidden="1"]{display:block !important}
+}
+
+</style>
+</head>
+<body data-hide-sidebar="<%= hideSidebar ? 1 : 0 %>" class="<%= hideSidebar ? 'hide-sidebar-mobile' : '' %>">
+<%
+  const currentUser = (typeof user !== 'undefined' && user) ? user : {};
+  const fullName = currentUser.full_name || currentUser.fullname || currentUser.name || currentUser.username || 'Director';
+  const directorateObj = (typeof directorate !== 'undefined' && directorate) ? directorate : { code: '', name: 'Directorate', view: 'generic', position_title: 'Director' };
+  const nav = (typeof directorateNav !== 'undefined' && Array.isArray(directorateNav)) ? directorateNav : [];
+  const unread = (typeof unreadNotifications !== 'undefined') ? unreadNotifications : 0;
+  const pending = (typeof pendingTasks !== 'undefined') ? pendingTasks : 0;
+  const contentView = directorateObj.view || 'generic';
+  const hideSidebar = (typeof hideSidebar !== 'undefined') ? !!hideSidebar : false;
+%>
+
+<div class="app">
+  <!-- TOP STACK -->
+  <div class="university-header">
+    <div class="university-name">LUXMIND UNIVERSITY</div>
+    <div class="university-subtitle">INSTITUTIONAL INFORMATION & MANAGEMENT SYSTEM</div>
+  </div>
+  <div class="identity-row">
+    <div class="identity-left">
+      <button class="mobile-menu-button" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="portalSidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="greeting">
+        <div class="greeting-label" id="timeGreeting">GOOD DAY</div>
+        <div class="person-name"><%= fullName %></div>
+        <div class="person-role"><%= directorateObj.position_title %> · <%= directorateObj.name %></div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <% if (hideSidebar) { %><a class="header-action back-to-dashboard" href="/sis/directorate-portal" title="Back to Dashboard" style="background:var(--teal-soft);color:var(--teal);border-color:var(--teal);font-weight:800"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span class="action-label">Dashboard</span></a><% } %>
+      <a class="header-action" href="/sis/my/profile" title="My profile" aria-label="My profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="action-label">Profile</span>
+      </a>
+      <div class="header-action notif-wrap" id="notifWrap" style="position:relative">
+        <button class="header-action" id="notifBell" type="button" title="Notifications" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" style="border:1px solid var(--line);background:var(--surface-2)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+          <span class="action-label">Notifications</span>
+          <span class="notification-badge" id="notifBadge" style="<%= (typeof unreadNotifications !== 'undefined' && Number(unreadNotifications) > 0) ? '' : 'display:none' %>"><%= (typeof unreadNotifications !== 'undefined' && Number(unreadNotifications) > 0) ? Number(unreadNotifications) : '' %></span>
+        </button>
+        <div id="notifPanel" style="display:none;position:absolute;right:0;top:calc(100% + 8px);width:340px;max-width:86vw;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:70;overflow:hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)">
+            <strong style="font-size:12px">Notifications</strong>
+            <button id="notifReadAll" type="button" style="border:0;background:transparent;color:var(--teal);font-size:11px;font-weight:700;cursor:pointer">Mark all read</button>
+          </div>
+          <div id="notifList" style="max-height:340px;overflow:auto">
+            <div class="empty-state" style="margin:10px">Loading…</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="header-action theme-toggle" id="themeToggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="action-label">Dark</span>
+      </button>
+      <div class="header-action" title="Language">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>
+        <select class="language-select" aria-label="Select language" onchange="window.location.href='/set-language/'+encodeURIComponent(this.value)">
+          <option value="en" <%= (typeof locale !== 'undefined' && locale === 'en') ? 'selected' : '' %>>English</option>
+          <option value="fr" <%= (typeof locale !== 'undefined' && locale === 'fr') ? 'selected' : '' %>>Français</option>
+          <option value="rw" <%= (typeof locale !== 'undefined' && locale === 'rw') ? 'selected' : '' %>>Kirundi</option>
+        </select>
+      </div>
+      <a class="header-action logout" href="/logout" title="Log out" aria-label="Log out">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span class="action-label">Log out</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- MOBILE SCRIM -->
+  <div class="mobile-scrim" id="mobileScrim"></div>
+
+  <!-- LAYOUT GRID -->
+  <div class="portal-layout"<%= hideSidebar ? ' style="grid-template-columns:minmax(0,1fr)"' : '' %>>
+    <!-- SIDEBAR (shared for all 25 directorates) -->
+<% if (!hideSidebar) { %>
+    <aside class="sidebar" id="portalSidebar" aria-label="Directorate navigation">
+      <div class="sidebar-heading">
+        <strong><%= directorateObj.name %></strong>
+        <span>Directorate Portal</span>
+      </div>
+      <nav>
+        <!-- Universal Overview -->
+        <div class="nav-group">
+          <div class="nav-group-title">OVERVIEW</div>
+          <a class="nav-link<%= (typeof activeNav !== 'undefined' && activeNav === 'dashboard') ? ' active' : '' %>" href="/sis/directorate-portal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a>
+        </div>
+
+        <!-- Directorate-specific nav (Option A — from route config) -->
+        <% nav.forEach(group => { %>
+          <div class="nav-group">
+            <div class="nav-group-title"><%= group.section.toUpperCase() %></div>
+            <% group.items.forEach(item => { %>
+              <a class="nav-link" href="/sis/directorate-portal/<%= (item.slug && item.slug.indexOf('communication/')===0) ? item.slug : directorateObj.code.toLowerCase() + '/' + (item.slug || item.toLowerCase().replace(/\s+/g,'-')) %>"><%= item.label || item %></a>
+            <% }) %>
+          </div>
+        <% }) %>
+
+        <!-- Universal Staff & Tasks -->
+        <div class="nav-group">
+          <div class="nav-group-title">STAFF & TASKS</div>
+          <a class="nav-link" href="/sis/directorate-portal/staff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>My Staff</span></a>
+          <a class="nav-link" href="/sis/directorate-portal/tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Tasks</span><% if (pending > 0) { %><span class="nav-count"><%= pending %></span><% } %></a>
+          <a class="nav-link" href="/sis/directorate-portal/meetings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Meetings</span></a>
+        </div>
+
+        <!-- Universal Reports -->
+        <div class="nav-group">
+          <div class="nav-group-title">REPORTS</div>
+          <a class="nav-link" href="/sis/directorate-portal/reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/></svg><span>Reports</span></a>
+          <a class="nav-link" href="/sis/directorate-portal/audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/></svg><span>Audit Trail</span></a>
+        </div>
+      </nav>
+    </aside>
+    <% } %>
+
+    <!-- MAIN COLUMN -->
+    <div class="main-column">
+      <main class="main">
+        <%- include('directorates/' + contentView) %>
+      </main>
+      <footer class="footer">
+        <span>LuxMind University · Institutional Information & Management System</span>
+        <span>Directorate Portal · <%= directorateObj.name %></span>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const root = document.documentElement;
+  try {
+    const saved = localStorage.getItem('luxmind-directorate-portal-theme');
+    if (saved === 'dark' || saved === 'light') root.dataset.theme = saved;
+    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme = 'dark';
+  } catch (e) {}
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'GOOD MORNING' : hour < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING';
+  const greetingNode = document.getElementById('timeGreeting');
+  if (greetingNode) greetingNode.textContent = greeting;
+
+  const themeToggle = document.getElementById('themeToggle');
+  const themeIcon = document.getElementById('themeIcon');
+  const sunPath = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+  const moonPath = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+  function syncThemeUI() {
+    const isDark = root.dataset.theme === 'dark';
+    if (themeIcon) themeIcon.innerHTML = isDark ? sunPath : moonPath;
+    if (themeToggle) themeToggle.setAttribute('aria-pressed', String(isDark));
+  }
+  syncThemeUI();
+  if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try { localStorage.setItem('luxmind-directorate-portal-theme', next); } catch (e) {}
+      syncThemeUI();
+    });
+  }
+
+  const menuButton = document.getElementById('menuToggle');
+  const scrim = document.getElementById('mobileScrim');
+  function closeMenu() { document.body.classList.remove('sidebar-open'); if (menuButton) menuButton.setAttribute('aria-expanded', 'false'); }
+  if (menuButton) menuButton.addEventListener('click', () => { const open = document.body.classList.toggle('sidebar-open'); menuButton.setAttribute('aria-expanded', String(open)); });
+  if (scrim) scrim.addEventListener('click', closeMenu);
+})();
+</script>
+<script>
+(function(){
+  const wrap = document.getElementById('notifWrap');
+  const bell = document.getElementById('notifBell');
+  const panel = document.getElementById('notifPanel');
+  const list = document.getElementById('notifList');
+  const readAll = document.getElementById('notifReadAll');
+  if (!bell || !panel) return;
+  function esc(v){ const d=document.createElement('div'); d.textContent=v==null?'':v; return d.innerHTML; }
+  const badge = document.getElementById('notifBadge');
+  function setBadge(n){
+    if (!badge) return;
+    n = Number(n) || 0;
+    if (n <= 0) { badge.style.display='none'; badge.textContent=''; }
+    else { badge.style.display=''; badge.textContent = n > 99 ? '99+' : String(n); }
+  }
+  async function load(){
+    list.innerHTML = '<div class="empty-state" style="margin:10px">Loading…</div>';
+    try {
+      const r = await fetch('/sis/directorate-portal/api/notifications/summary', {credentials:'same-origin'});
+      const data = await r.json();
+      setBadge(data && data.count);
+      if (!data.items || !data.items.length) {
+        list.innerHTML = '<div class="empty-state" style="margin:10px">No unread messages.</div>';
+        return;
+      }
+      list.innerHTML = data.items.map(function(m){
+        return '<a href="/sis/directorate-portal/communication/message/'+m.id+'" style="display:block;padding:10px 12px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--text)">'
+          + '<div style="font-size:11px;font-weight:800">'+esc(m.sender_name)+'</div>'
+          + '<div style="font-size:11px;color:var(--muted);margin-top:2px">'+esc(m.subject || '(no subject)')+'</div>'
+          + '<div style="font-size:9px;color:var(--muted);margin-top:3px">'+new Date(m.created_at).toLocaleString()+'</div>'
+          + '</a>';
+      }).join('');
+    } catch (e) {
+      list.innerHTML = '<div class="empty-state" style="margin:10px">Unable to load.</div>';
+    }
+  }
+  function open(){ panel.style.display='block'; bell.setAttribute('aria-expanded','true'); load(); }
+  function close(){ panel.style.display='none'; bell.setAttribute('aria-expanded','false'); }
+  bell.addEventListener('click', function(ev){ ev.stopPropagation(); panel.style.display==='none' ? open() : close(); });
+  document.addEventListener('click', function(ev){ if (wrap && !wrap.contains(ev.target)) close(); });
+  document.addEventListener('keydown', function(ev){ if (ev.key==='Escape') close(); });
+  if (readAll) readAll.addEventListener('click', async function(ev){
+    ev.stopPropagation();
+    try { await fetch('/sis/directorate-portal/api/notifications/read-all', {method:'POST',credentials:'same-origin'}); } catch(e){}
+    setBadge(0);
+    list.innerHTML = '<div class="empty-state" style="margin:10px">No unread messages.</div>';
+  });
+  // initial dot sync (counts are rendered server-side already, but refresh once)
+  load();
+})();
+</script>
+
+</body>
+</html>

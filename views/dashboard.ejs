@@ -1351,8 +1351,14 @@
         const data = await res.json();
 
         const badge = document.getElementById('notifCount');
+        const bellIcon = document.querySelector('#notifBell i');
+        const hasUnread = Number(data.unreadCount) > 0;
 
-        if (data.unreadCount > 0) {
+        if (bellIcon) {
+          bellIcon.style.color = hasUnread ? '#ef4444' : 'var(--amber)';
+        }
+
+        if (hasUnread) {
           badge.textContent = data.unreadCount > 9 ? '9+' : data.unreadCount;
           badge.style.display = 'flex';
         } else {
@@ -1367,7 +1373,7 @@
         }
 
         list.innerHTML = data.notifications.map(n => `
-          <div onclick="openNotification(${Number(n.id)}, '${String(n.link || '/sis/my').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')"
+          <div onclick="openNotification('${String(n.id)}', '${String(n.link || '/sis/my').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')"
                style="padding: 0.65rem; border-radius: 8px; background: ${n.is_read ? '#f8fafc' : '#eff6ff'}; border: 1px solid ${n.is_read ? 'var(--frost)' : '#bfdbfe'}; cursor: pointer; transition: 0.2s;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;">
               <div style="flex: 1; min-width: 0;">

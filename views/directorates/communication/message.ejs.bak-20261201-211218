@@ -1,0 +1,4 @@
+<% const { message } = contentData; %>
+<div class="content-heading"><div><div class="eyebrow">COMMUNICATION</div><h2><%= message.subject || '(no subject)' %></h2><p>From <%= message.sender_name %> · <%= new Date(message.created_at).toLocaleString() %></p></div><a href="/sis/directorate-portal/communication/inbox" class="term-chip">← Back to Inbox</a></div>
+<div class="panel"><div style="white-space:pre-wrap;line-height:1.7"><%= message.body %></div></div>
+<div class="panel"><a href="/sis/directorate-portal/communication/compose?to=<%= message.sender_id %>" class="term-chip" style="background:var(--teal-soft);color:var(--teal);font-weight:700">Reply</a></div>

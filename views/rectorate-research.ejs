@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Research & Innovation | LuxMind University</title>
+  <style>
+    :root{--bg:#f2f5f9;--surface:#fff;--surface-2:#f7f9fc;--surface-3:#edf2f7;--text:#172b45;--muted:#64748b;--line:#dce4ee;--navy:#173b63;--navy-2:#214f7c;--teal:#159b91;--teal-soft:#e4f5f2;--blue-soft:#eaf2fb;--amber:#a96a13;--amber-soft:#fff4df;--red:#b64141;--red-soft:#fff0f0;--green:#16815e;--green-soft:#e7f6ef;--radius:16px;}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.5}
+    a{color:inherit;text-decoration:none}
+    .university-header{background:linear-gradient(110deg,#102d4d,#1d4d78);color:#fff;text-align:center;padding:10px 20px}
+    .university-name{font-size:22px;font-weight:850;letter-spacing:.12em}
+    .university-subtitle{font-size:10px;font-weight:700;letter-spacing:.17em;color:#d5e5f4;margin-top:2px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--line);gap:16px}
+    .btn-back{display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;border:1px solid var(--navy)}
+    .btn-back:hover{background:var(--navy-2)}
+    .btn-back svg{width:16px;height:16px}
+    .page-header{padding:30px 24px 20px;max-width:1200px;margin:0 auto}
+    .page-header h1{margin:0;font-size:28px;color:var(--navy)}
+    .page-header p{margin:6px 0 0;color:var(--muted)}
+    .main-content{padding:0 24px 40px;max-width:1200px;margin:0 auto}
+    .flash{margin:16px 0;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600}
+    .flash-success{background:var(--green-soft);color:var(--green);border:1px solid var(--green)}
+    .flash-error{background:var(--red-soft);color:var(--red);border:1px solid var(--red)}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:24px}
+    .kpi-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+    .kpi-label{font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:800;letter-spacing:.05em}
+    .kpi-value{font-size:28px;font-weight:850;color:var(--navy);margin-top:6px}
+    .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:12px}
+    .card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap;gap:8px}
+    .card-title{font-size:15px;font-weight:800;color:var(--navy)}
+    .card-subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+    .badge{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;padding:3px 8px;border-radius:99px}
+    .b-published{background:var(--green-soft);color:var(--green)}
+    .b-in_review{background:var(--amber-soft);color:var(--amber)}
+    .b-granted{background:var(--teal-soft);color:var(--teal)}
+    .b-submitted{background:var(--blue-soft);color:var(--navy-2)}
+    .b-under_review{background:var(--amber-soft);color:var(--amber)}
+    .b-approved{background:var(--green-soft);color:var(--green)}
+    .b-rejected{background:var(--red-soft);color:var(--red)}
+    .meta{display:flex;gap:16px;font-size:11px;color:var(--muted);margin:8px 0}
+    .actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+    .btn-sm{padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;border:1px solid transparent;cursor:pointer}
+    .btn-primary{background:var(--teal);color:#fff}
+    .btn-primary:hover{background:#117f77}
+    .btn-danger{background:var(--red-soft);color:var(--red);border-color:var(--red)}
+    .btn-danger:hover{background:var(--red);color:#fff}
+    .btn-done{background:var(--green-soft);color:var(--green);border-color:var(--green);cursor:default}
+    .btn-disabled{background:var(--surface-3);color:var(--muted);border-color:var(--line);cursor:default}
+    .section-title{font-size:13px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.08em;margin:24px 0 12px}
+  </style>
+</head>
+<body>
+  <div class="university-header">
+    <div class="university-name">LUXMIND UNIVERSITY</div>
+    <div class="university-subtitle">INSTITUTIONAL INFORMATION & MANAGEMENT SYSTEM</div>
+  </div>
+  <div class="topbar">
+    <a href="/sis/rectorate-portal" class="btn-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <span>Back to Dashboard</span>
+    </a>
+    <div style="font-weight:800;color:var(--navy);font-size:14px">Research & Innovation</div>
+  </div>
+  <div class="page-header">
+    <h1>Research & Innovation</h1>
+    <p>Live research output and active grant pipeline. Approve funding, track publications.</p>
+  </div>
+  <div class="main-content">
+    <% if (typeof flashMessage !== "undefined" && flashMessage) { %>
+      <div class="flash flash-success">✓ <%= flashMessage %></div>
+    <% } %>
+    <% if (typeof errorMessage !== "undefined" && errorMessage) { %>
+      <div class="flash flash-error">✗ <%= errorMessage %></div>
+    <% } %>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Total Publications</div><div class="kpi-value"><%= stats.total_publications %></div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Citations</div><div class="kpi-value"><%= stats.total_citations %></div></div>
+      <div class="kpi-card"><div class="kpi-label">Active Grants</div><div class="kpi-value"><%= stats.total_grants_active %></div></div>
+      <div class="kpi-card"><div class="kpi-label">Funding Requested</div><div class="kpi-value"><%= Number(stats.total_funding_requested).toLocaleString() %> <span style="font-size:14px;color:var(--muted)">EUR</span></div></div>
+    </div>
+
+    <div class="section-title">Grant Applications</div>
+    <% if (grants.length === 0) { %>
+      <div style="padding:40px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:14px">No grant applications submitted yet.</div>
+    <% } else { %>
+      <% grants.forEach(g => { %>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><%= g.project_title %></div>
+              <div class="card-subtitle">PI: <%= g.principal_investigator || "—" %> · <%= g.funding_body %></div>
+            </div>
+            <span class="badge b-<%= g.status %>"><%= g.status.replace("_", " ") %></span>
+          </div>
+          <div class="meta">
+            <span>Requested: <strong><%= Number(g.requested_amount).toLocaleString() %> EUR</strong></span>
+            <span>Submitted: <strong><%= new Date(g.submitted_date).toLocaleDateString() %></strong></span>
+            <% if (g.decision_date) { %><span>Decision: <strong><%= new Date(g.decision_date).toLocaleDateString() %></strong></span><% } %>
+          </div>
+          <div class="actions">
+            <% if (g.status === "submitted" || g.status === "under_review") { %>
+              <a href="/sis/rectorate-portal/research/grant/<%= g.id %>/approve" class="btn-sm btn-primary">Approve Grant</a>
+              <a href="/sis/rectorate-portal/research/grant/<%= g.id %>/reject" class="btn-sm btn-danger">Reject</a>
+            <% } else if (g.status === "approved") { %>
+              <span class="btn-sm btn-done">✓ Approved</span>
+            <% } else if (g.status === "rejected") { %>
+              <span class="btn-sm btn-disabled">✗ Rejected</span>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+
+    <div class="section-title">Research Outputs</div>
+    <% if (outputs.length === 0) { %>
+      <div style="padding:40px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:14px">No research outputs recorded yet.</div>
+    <% } else { %>
+      <% outputs.forEach(r => { %>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title"><%= r.title %></div>
+              <div class="card-subtitle"><%= r.faculty %> · <%= r.lead_researcher %></div>
+            </div>
+            <span class="badge b-<%= r.status %>"><%= r.status.replace("_", " ") %></span>
+          </div>
+          <div class="meta">
+            <span><%= r.journal_name || "—" %></span>
+            <span><%= new Date(r.publication_date).toLocaleDateString() %></span>
+            <span>Citations: <strong><%= r.citation_count %></strong></span>
+            <% if (r.funding_source) { %><span>Funded by: <strong><%= r.funding_source %></strong></span><% } %>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</body>
+</html>

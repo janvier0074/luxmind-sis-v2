@@ -1,0 +1,32 @@
+<% const { message, thread } = contentData; %>
+<div class="content-heading">
+  <div>
+    <div class="eyebrow">COMMUNICATION · HISTORY</div>
+    <h2><%= message.subject || '(no subject)' %></h2>
+    <p>Conversation with <%= message.other_name %> · <%= thread.length %> message<%= thread.length === 1 ? '' : 's' %></p>
+  </div>
+  <a href="/sis/directorate-portal/communication/inbox" class="term-chip">← Back to Inbox</a>
+</div>
+
+<div class="panel">
+  <h3>Conversation History</h3>
+  <div style="display:grid;gap:12px;margin-top:6px;">
+    <% thread.forEach(m => { const mine = Number(m.sender_id) === Number(message.me_id); %>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:<%= mine ? 'var(--surface-2)' : 'var(--surface)' %>;">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;">
+          <div style="font-size:12px;font-weight:800;">
+            <%= mine ? 'You' : m.sender_name %>
+            <span style="font-weight:600;color:var(--muted);font-size:10px;"> → <%= mine ? m.receiver_name : 'You' %></span>
+          </div>
+          <div style="font-size:10px;color:var(--muted);white-space:nowrap;"><%= new Date(m.created_at).toLocaleString() %></div>
+        </div>
+        <% if (m.subject) { %><div style="font-size:11px;color:var(--muted);margin-top:4px;">Subject: <%= m.subject %></div><% } %>
+        <div style="white-space:pre-wrap;line-height:1.65;margin-top:8px;font-size:12px;"><%= m.body %></div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<div class="panel">
+  <a href="/sis/directorate-portal/communication/compose?to=<%= message.other_id %>&subject=<%= encodeURIComponent('Re: ' + (message.subject || '')) %>" class="term-chip" style="background:var(--teal-soft);color:var(--teal);font-weight:800;padding:10px 16px;">Reply to <%= message.other_name %></a>
+</div>

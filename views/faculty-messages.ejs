@@ -125,17 +125,29 @@
 
       <!-- Inbox -->
       <div class="msg-inbox">
-        <div class="inbox-header">Inbox (Replies from Students)</div>
+        <div class="inbox-header">Conversation History (Sent &amp; Received)</div>
         <% if (inbox.length === 0) { %>
           <div class="inbox-item" style="text-align: center; color: #64748b;">No messages yet.</div>
         <% } %>
         <% inbox.forEach(msg => { %>
           <div class="inbox-item">
             <div class="inbox-meta">
-              <span><i class="fas fa-user"></i> <%= msg.sender_name %></span>
-              <span><%= new Date(msg.created_at).toLocaleDateString() %></span>
+              <span>
+                <i class="fas fa-user"></i>
+                <% if (msg.direction === 'sent') { %>
+                  You → <%= msg.recipient_name || ('Account #' + msg.receiver_id) %>
+                <% } else { %>
+                  <%= msg.sender_name || ('Account #' + msg.sender_id) %> → You
+                <% } %>
+              </span>
+              <span><%= new Date(msg.created_at).toLocaleString() %></span>
             </div>
-            <div class="inbox-subject"><%= msg.subject %></div>
+            <div class="inbox-subject">
+              <%= msg.subject || 'No subject' %>
+              <span style="font-size:0.7rem; color:#64748b; font-weight:600;">
+                · <%= msg.direction === 'sent' ? 'SENT' : 'RECEIVED' %>
+              </span>
+            </div>
             <div class="inbox-body"><%= msg.body %></div>
           </div>
         <% }) %>

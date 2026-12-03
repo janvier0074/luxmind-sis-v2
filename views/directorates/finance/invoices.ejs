@@ -1,0 +1,27 @@
+
+<% 
+  const data = (typeof contentData !== 'undefined' && contentData) ? contentData : {};
+  const fmt = (typeof fmt !== 'undefined') ? fmt : (n) => Number(n || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  const invoices = data.invoices || [];
+  const filter = data.filter || 'unpaid';
+%>
+<% const { invoices, filter, fmt } = contentData; %>
+<div class="content-heading">
+  <div><div class="eyebrow">FINANCE · INVOICES</div><h2>Invoice Management</h2><p>Review and approve student fee invoices.</p></div>
+  <a href="/sis/directorate-portal" class="term-chip">← Dashboard</a>
+</div>
+<div class="panel">
+  <div style="display:flex;gap:8px;margin-bottom:12px">
+    <a href="?filter=unpaid" class="term-chip" style="<%= filter !== 'all' ? 'background:var(--teal-soft);color:var(--teal);font-weight:800' : '' %>">Unpaid</a>
+    <a href="?filter=all" class="term-chip" style="<%= filter === 'all' ? 'background:var(--teal-soft);color:var(--teal);font-weight:800' : '' %>">All</a>
+  </div>
+  <% if (!invoices.length) { %><div class="empty-state">No invoices.</div><% } else { %>
+  <table class="data-table"><thead><tr><th>Student</th><th>Amount</th><th>Paid</th><th>Status</th><th>Due</th><th>Action</th></tr></thead><tbody>
+  <% invoices.forEach(i => { %><tr>
+    <td><%= i.student %></td><td><%= fmt(i.net_amount) %></td><td><%= fmt(i.paid_amount) %></td>
+    <td><span class="status-pill"><%= i.status %></span></td>
+    <td><%= i.due_date ? new Date(i.due_date).toLocaleDateString() : '—' %></td>
+    <td><% if (i.status !== 'paid') { %><form action="/sis/directorate-portal/finance/invoices/<%= i.id %>/approve" method="POST" style="display:inline"><button type="submit" class="status-pill" style="border:0;cursor:pointer;background:var(--green-soft);color:var(--green)">Approve</button></form><% } else { %>—<% } %></td>
+  </tr><% }) %></tbody></table>
+  <% } %>
+</div>

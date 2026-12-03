@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accreditation & Quality | LuxMind University</title>
+  <style>
+    :root{--bg:#f2f5f9;--surface:#fff;--surface-2:#f7f9fc;--surface-3:#edf2f7;--text:#172b45;--muted:#64748b;--line:#dce4ee;--navy:#173b63;--navy-2:#214f7c;--teal:#159b91;--teal-soft:#e4f5f2;--blue-soft:#eaf2fb;--amber:#a96a13;--amber-soft:#fff4df;--red:#b64141;--red-soft:#fff0f0;--green:#16815e;--green-soft:#e7f6ef;--radius:16px;}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.5}
+    a{color:inherit;text-decoration:none}
+    .university-header{background:linear-gradient(110deg,#102d4d,#1d4d78);color:#fff;text-align:center;padding:10px 20px}
+    .university-name{font-size:22px;font-weight:850;letter-spacing:.12em}
+    .university-subtitle{font-size:10px;font-weight:700;letter-spacing:.17em;color:#d5e5f4;margin-top:2px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--line);gap:16px}
+    .btn-back{display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-weight:700;border:1px solid var(--navy)}
+    .btn-back:hover{background:var(--navy-2)}
+    .btn-back svg{width:16px;height:16px}
+    .page-header{padding:30px 24px 20px;max-width:1200px;margin:0 auto}
+    .page-header h1{margin:0;font-size:28px;color:var(--navy)}
+    .page-header p{margin:6px 0 0;color:var(--muted)}
+    .main-content{padding:0 24px 40px;max-width:1200px;margin:0 auto}
+    .flash{margin:16px 0;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600}
+    .flash-success{background:var(--green-soft);color:var(--green);border:1px solid var(--green)}
+    .flash-error{background:var(--red-soft);color:var(--red);border:1px solid var(--red)}
+    .grid{display:grid;gap:14px}
+    .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.03);transition:.2s}
+    .card:hover{box-shadow:0 8px 24px rgba(23,43,69,.08)}
+    .card.expired{border-left:4px solid var(--red)}
+    .card.expiring{border-left:4px solid var(--amber)}
+    .card.pending{border-left:4px solid var(--navy-2)}
+    .card.active{border-left:4px solid var(--green)}
+    .card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+    .card-title{font-size:16px;font-weight:800;color:var(--navy)}
+    .card-subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+    .badge{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:4px 10px;border-radius:99px}
+    .badge-expired{background:var(--red-soft);color:var(--red)}
+    .badge-expiring{background:var(--amber-soft);color:var(--amber)}
+    .badge-pending{background:var(--blue-soft);color:var(--navy-2)}
+    .badge-active{background:var(--green-soft);color:var(--green)}
+    .badge-body{background:var(--surface-3);color:var(--text);margin-right:6px}
+    .meta{display:flex;flex-wrap:wrap;gap:16px;font-size:11px;color:var(--muted);margin:10px 0}
+    .meta strong{color:var(--text)}
+    .actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+    .btn{padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;border:1px solid transparent;cursor:pointer;text-decoration:none;display:inline-block}
+    .btn-primary{background:var(--teal);color:#fff}
+    .btn-primary:hover{background:#117f77}
+    .btn-danger{background:var(--red-soft);color:var(--red);border-color:var(--red)}
+    .btn-danger:hover{background:var(--red);color:#fff}
+    .btn-secondary{background:var(--surface-2);color:var(--text);border-color:var(--line)}
+    .btn-secondary:hover{background:var(--surface-3)}
+    .btn-done{background:var(--green-soft);color:var(--green);border-color:var(--green);cursor:default}
+    .empty{text-align:center;padding:60px 20px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="university-header">
+    <div class="university-name">LUXMIND UNIVERSITY</div>
+    <div class="university-subtitle">INSTITUTIONAL INFORMATION & MANAGEMENT SYSTEM</div>
+  </div>
+  <div class="topbar">
+    <a href="/sis/rectorate-portal" class="btn-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <span>Back to Dashboard</span>
+    </a>
+    <div style="font-weight:800;color:var(--navy);font-size:14px">Accreditation & Quality</div>
+  </div>
+  <div class="page-header">
+    <h1>Accreditation & Quality Assurance</h1>
+    <p>Live status of all program accreditations. YÖK, YÖDAK, ABET, FIBAA, ASIIN, MÜDEK.</p>
+  </div>
+  <div class="main-content">
+    <% if (typeof flashMessage !== "undefined" && flashMessage) { %>
+      <div class="flash flash-success">✓ <%= flashMessage %></div>
+    <% } %>
+    <% if (typeof errorMessage !== "undefined" && errorMessage) { %>
+      <div class="flash flash-error">✗ <%= errorMessage %></div>
+    <% } %>
+
+    <% if (!records || records.length === 0) { %>
+      <div class="empty"><h3>No accreditation records</h3><p>No programs have been registered yet.</p></div>
+    <% } else { %>
+      <div class="grid">
+        <% records.forEach(r => { %>
+          <div class="card <%= r.status %>">
+            <div class="card-header">
+              <div>
+                <div class="card-title"><%= r.program_name %></div>
+                <div class="card-subtitle"><%= r.faculty || "—" %></div>
+              </div>
+              <div>
+                <span class="badge badge-body"><%= r.accrediting_body %></span>
+                <span class="badge badge-<%= r.status %>"><%= r.status %></span>
+              </div>
+            </div>
+            <div class="meta">
+              <% if (r.expiration_date) { %><span>Expires: <strong><%= new Date(r.expiration_date).toLocaleDateString() %></strong></span><% } %>
+              <% if (r.last_eval_date) { %><span>Last eval: <strong><%= new Date(r.last_eval_date).toLocaleDateString() %></strong></span><% } %>
+              <% if (r.next_eval_date) { %><span>Next eval: <strong><%= new Date(r.next_eval_date).toLocaleDateString() %></strong></span><% } %>
+              <span>Self-eval: <strong><%= r.self_eval_status %></strong></span>
+              <% if (r.signed_off_by_name) { %><span>Signed off by: <strong><%= r.signed_off_by_name %></strong></span><% } %>
+            </div>
+            <div class="actions">
+              <% if (r.self_eval_status !== "approved") { %>
+                <a href="/sis/rectorate-portal/accreditation/<%= r.id %>/signoff" class="btn btn-primary">Sign Off Self-Evaluation</a>
+              <% } else { %>
+                <span class="btn btn-done">✓ Signed Off</span>
+              <% } %>
+              <% if (!r.corrective_action_requested && (r.status === "expired" || r.status === "expiring")) { %>
+                <a href="/sis/rectorate-portal/accreditation/<%= r.id %>/corrective" class="btn btn-danger">Trigger Corrective Action</a>
+              <% } else if (r.corrective_action_requested) { %>
+                <span class="btn btn-done" style="background:var(--red-soft);color:var(--red);border-color:var(--red)">⚠ Corrective Action Active</span>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</body>
+</html>

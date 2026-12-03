@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>Sent Log | LuxMind Rectorate</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --text: #1e293b; --muted: #64748b;
+      --line: #e2e8f0; --teal: #159b91; --teal-soft: #e0f2f1;
+      --blue: #3b82f6; --blue-soft: #eff6ff; --purple: #8b5cf6; --purple-soft: #f5f3ff;
+    }
+    body { margin: 0; background: var(--bg); font-family: 'Inter', system-ui, sans-serif; color: var(--text); padding: 24px; }
+    .header { margin-bottom: 24px; }
+    .header h1 { margin: 0; font-size: 24px; font-weight: 800; }
+    .header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    
+    .sent-list { display: flex; flex-direction: column; gap: 12px; }
+    .sent-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: flex-start; }
+    
+    .sent-content { flex: 1; }
+    .sent-subject { font-weight: 700; font-size: 15px; margin-bottom: 6px; color: var(--text); }
+    .sent-preview { font-size: 13px; color: var(--muted); margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    
+    .sent-meta { display: flex; gap: 12px; align-items: center; font-size: 11px; color: var(--muted); }
+    .badge { padding: 3px 8px; border-radius: 99px; font-weight: 700; font-size: 10px; text-transform: uppercase; display: inline-flex; align-items: center; gap: 4px; }
+    .badge.direct { background: var(--blue-soft); color: var(--blue); }
+    .badge.broadcast { background: var(--purple-soft); color: var(--purple); }
+    
+    .empty-state { text-align: center; padding: 40px; background: var(--surface); border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Sent Messages & Broadcasts</h1>
+    <p>A unified log of all communications issued by your office.</p>
+  </div>
+
+  <div class="sent-list">
+    <% if (sentItems.length === 0) { %>
+      <div class="empty-state">
+        <strong>No messages sent yet.</strong><br>
+        When you send an Inbox message or a Global Broadcast, it will appear here.
+      </div>
+    <% } else { %>
+      <% sentItems.forEach(item => { %>
+        <div class="sent-card">
+          <div class="sent-content">
+            <div class="sent-subject"><%= item.subject || '(No Subject)' %></div>
+            <div class="sent-preview"><%= item.body || item.message %></div>
+            
+            <div class="sent-meta">
+              <% if (item.type === 'direct') { %>
+                <span class="badge direct">To: <%= item.target_name || 'Unknown' %></span>
+              <% } else { %>
+                <span class="badge broadcast">Broadcast: <%= item.target_name %></span>
+              <% } %>
+              <span>📅 <%= new Date(item.created_at).toLocaleString() %></span>
+            </div>
+          </div>
+          
+          <div>
+            <!-- View button will be wired up next -->
+            <button class="btn" style="background:none; border:1px solid var(--line); padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">View</button>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+
+</body>
+</html>

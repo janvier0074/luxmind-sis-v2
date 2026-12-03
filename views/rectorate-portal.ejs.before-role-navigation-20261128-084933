@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rectorate Portal | LuxMind</title>
+<style>
+:root{
+ --bg:#f2f5fa;--surface:#fff;--soft:#f7f9fc;--text:#17263b;
+ --muted:#68788e;--line:#e1e8f0;--brand:#173d6b;
+ --accent:#c49a52;--shadow:0 10px 28px #172d4d0c;
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif
+}
+html[data-theme=dark]{
+ color-scheme:dark;--bg:#0d1522;--surface:#151f2e;
+ --soft:#1b293b;--text:#edf3fb;--muted:#a4b2c5;
+ --line:#2a3a50;--brand:#9dc3ef;--accent:#e0b96e;
+ --shadow:0 10px 28px #0003
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100vh}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+.app{min-height:100vh;display:grid;grid-template-columns:255px 1fr}
+.sidebar{background:var(--surface);border-right:1px solid var(--line);
+ padding:24px 16px;display:flex;flex-direction:column;gap:24px}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px}
+.logo{width:42px;height:42px;border-radius:13px;background:#173d6b;
+ color:white;display:grid;place-items:center;font-weight:850}
+.brand strong{display:block;font-size:15px}
+.brand small{color:var(--muted);font-size:11px}
+.workspace{padding:13px;background:var(--soft);border:1px solid var(--line);border-radius:12px}
+.workspace small,.nav-label{font-size:10px;color:var(--muted);font-weight:800;
+ letter-spacing:.12em;text-transform:uppercase}
+.workspace strong{display:block;font-size:13px;margin-top:6px}
+.nav{display:grid;gap:5px;margin-top:9px}
+.nav a{padding:10px;border-radius:9px;color:var(--muted);font-size:13px;font-weight:650}
+.nav a:hover,.nav a.active{background:var(--soft);color:var(--text)}
+.nav a.active{box-shadow:inset 3px 0 var(--accent)}
+.sidebar-foot{margin-top:auto;border-top:1px solid var(--line);padding:15px 8px;
+ color:var(--muted);font-size:11px;line-height:1.6}
+.main{padding:25px clamp(16px,3vw,40px) 40px;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}
+.crumb{font-size:12px;color:var(--muted)}
+.actions{display:flex;align-items:center;gap:9px}
+.icon-btn{width:39px;height:39px;border:1px solid var(--line);border-radius:11px;
+ background:var(--surface);color:var(--text);cursor:pointer;display:grid;place-items:center}
+.user{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 5px;
+ background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.avatar{width:31px;height:31px;border-radius:9px;background:#dce8f6;color:#173d6b;
+ display:grid;place-items:center;font-size:12px;font-weight:800}
+.user strong{font-size:12px;display:block}
+.user small{font-size:10px;color:var(--muted)}
+.hero{display:flex;justify-content:space-between;gap:15px;margin-bottom:22px}
+.eyebrow{font-size:10px;color:var(--brand);font-weight:850;letter-spacing:.15em}
+h1{font-size:clamp(25px,3vw,35px);letter-spacing:-.04em;margin:8px 0}
+.hero p{font-size:13px;line-height:1.65;color:var(--muted);max-width:680px;margin:0}
+.date{white-space:nowrap;font-size:11px;color:var(--muted);padding:9px 12px;
+ border:1px solid var(--line);border-radius:30px;background:var(--surface);height:max-content}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:17px 0 22px}
+.card,.panel{background:var(--surface);border:1px solid var(--line);
+ border-radius:14px;padding:17px;box-shadow:var(--shadow);min-width:0}
+.label{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.value{font-size:19px;font-weight:800;margin:10px 0 5px;overflow-wrap:anywhere}
+.note{font-size:11px;color:var(--muted);line-height:1.5}
+.notice{display:flex;gap:13px;padding:16px;border:1px solid #d8bd8b;
+ background:#c49a5218;border-radius:14px;margin:20px 0}
+.notice h2{font-size:14px;margin:0 0 5px}
+.notice p{font-size:12px;line-height:1.6;color:var(--muted);margin:0}
+.section{margin-top:25px}
+.section-head{margin-bottom:12px}
+.section-head h2{font-size:16px;margin:0}
+.section-head p{font-size:11px;color:var(--muted);margin:5px 0}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;
+ border-bottom:1px solid var(--line);font-size:12px}
+.row:last-child{border:0}
+.row span{color:var(--muted)}
+.row strong{text-align:right;overflow-wrap:anywhere}
+.empty{padding:20px;text-align:center;border:1px dashed var(--line);
+ border-radius:12px;color:var(--muted);font-size:12px;line-height:1.7}
+.tag{font-size:10px;background:var(--soft);padding:5px 8px;border-radius:20px;color:var(--muted)}
+.footer{border-top:1px solid var(--line);margin-top:28px;padding-top:15px;
+ display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:10px}
+@media(max-width:850px){.app{grid-template-columns:215px 1fr}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){
+ .app{display:block}.sidebar{padding:12px;border:0;border-bottom:1px solid var(--line);gap:12px}
+ .workspace,.nav-label,.sidebar-foot{display:none}.nav{display:flex;overflow-x:auto;margin:0}
+ .nav a{white-space:nowrap}.main{padding:18px 13px 30px}.hero{display:block}
+ .date{display:inline-block;margin-top:12px}.grid{grid-template-columns:1fr 1fr;gap:9px}
+ .card{padding:13px}.value{font-size:16px}.user small{display:none}
+ .footer{display:block;line-height:1.8}
+}
+@media(max-width:380px){.grid{grid-template-columns:1fr}}
+</style>
+<script>
+(function(){try{
+ const t=localStorage.getItem('luxmind-rectorate-portal-theme');
+ if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;
+ else if(matchMedia('(prefers-color-scheme: dark)').matches)
+ document.documentElement.dataset.theme='dark';
+}catch(e){}})();
+</script>
+</head>
+<body>
+<%
+const profiles = {
+ RECTOR:{
+  label:'Rector',title:'Institution-wide executive overview',
+  question:'What is happening across the university, and what requires my attention?',
+  focus:['Institutional priorities','Executive decisions','Vice Rector portfolio oversight','Directorate performance','Strategic meetings and reports']
+ },
+ VICE_RECTOR_1:{label:'Vice Rector',title:'Portfolio leadership overview',
+  question:'How are the areas assigned to my portfolio progressing?',
+  focus:['Assigned portfolio priorities','Directorates within my scope','Submissions requiring review','Portfolio deadlines and escalations']},
+ VICE_RECTOR_2:{label:'Vice Rector',title:'Portfolio leadership overview',
+  question:'How are the areas assigned to my portfolio progressing?',
+  focus:['Assigned portfolio priorities','Directorates within my scope','Submissions requiring review','Portfolio deadlines and escalations']},
+ VICE_RECTOR_3:{label:'Vice Rector',title:'Portfolio leadership overview',
+  question:'How are the areas assigned to my portfolio progressing?',
+  focus:['Assigned portfolio priorities','Directorates within my scope','Submissions requiring review','Portfolio deadlines and escalations']},
+ GENERAL_SECRETARY:{label:'General Secretary',title:'Institutional administration overview',
+  question:'Are official administrative processes coordinated and documented?',
+  focus:['Official correspondence and records','Decision and directive registers','Meeting administration','Secretariat coordination']},
+ CHIEF_OF_STAFF:{label:'Chief of Staff',title:'Executive coordination overview',
+  question:'Are the Rector’s priorities coordinated and followed through?',
+  focus:['Executive priority coordination','Task follow-up and escalation','Meeting and briefing preparation','Executive calendar coordination']},
+ ASSISTANT:{label:'Assistant',title:'Executive support overview',
+  question:'What must I prepare or coordinate for my assigned executive?',
+  focus:['Assigned executive schedule','Meeting preparation','Document preparation','Follow-up responsibilities']},
+ SECRETARIAT_OFFICER:{label:'Secretariat Officer',title:'Secretariat operations overview',
+  question:'Which official records and communications require processing?',
+  focus:['Incoming and outgoing correspondence','Document registration and routing','Meeting records and minutes','Assigned administrative work']},
+ CLERK:{label:'Clerk',title:'Administrative work queue overview',
+  question:'Which assigned records and tasks require processing or verification?',
+  focus:['Assigned work queue','Document entry and verification','Filing and archiving','Work submitted for review']}
+};
+const appointment=appointments.length?appointments[0]:null;
+const profile=appointment?(profiles[appointment.position_code]||{
+ label:appointment.position_title,title:'Institutional role overview',
+ question:'Your dashboard is based on your active institutional appointment.',
+ focus:['Appointment-defined responsibilities','Authorized portfolio scope','Assigned institutional work']
+}):null;
+const displayName=user&&(user.full_name||user.name||user.username)||'Rectorate account';
+const initials=String(displayName).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'R';
+%>
+<div class="app">
+<aside class="sidebar">
+ <a class="brand" href="/sis/rectorate-portal"><span class="logo">LM</span>
+ <span><strong>LuxMind</strong><small>Rectorate Portal</small></span></a>
+ <div class="workspace"><small>Shared workspace</small><strong>University Executive Office</strong></div>
+ <div class="nav-label">My workspace</div>
+ <nav class="nav" aria-label="Rectorate navigation">
+ <% if(profile){ %>
+ <a class="active" href="#overview">⌂ &nbsp; Overview</a>
+ <a href="#responsibilities">◎ &nbsp; My responsibilities</a>
+ <a href="#appointment">▤ &nbsp; My appointment</a>
+ <a href="#authority">◇ &nbsp; Authority & access</a>
+ <% }else{ %>
+ <a class="active" href="#overview">⌂ &nbsp; Overview</a>
+ <a href="#appointment">▤ &nbsp; Appointment status</a>
+ <a href="#account">◉ &nbsp; My account</a>
+ <% } %>
+ </nav>
+ <div class="sidebar-foot">One shared institutional workspace. Access is determined by verified appointments and permissions.<br>LuxMind SIS · Rectorate</div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+ <div class="crumb">LuxMind SIS / Rectorate / Portal 1</div>
+ <div class="actions">
+  <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle theme">◐</button>
+  <div class="user"><span class="avatar"><%= initials %></span><span>
+   <strong><%= displayName %></strong><small><%= profile?profile.label:'Appointment not established' %></small>
+  </span></div>
+  <a class="icon-btn" href="/logout" aria-label="Log out">↗</a>
+ </div>
+</header>
+
+<section class="hero" id="overview">
+ <div><div class="eyebrow">RECTORATE · PORTAL 1</div>
+ <h1><%= profile?profile.title:'Welcome to the Rectorate workspace' %></h1>
+ <p><%= profile?profile.question:'Your account can reach this workspace, but an active institutional appointment has not yet been recorded. Your executive role and authority will appear here after formal appointment.' %></p>
+ </div>
+ <div class="date"><%= new Date().toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}) %></div>
+</section>
+
+<% if(!appointment){ %>
+<section class="notice"><div>⚠</div><div>
+ <h2>Institutional appointment required</h2>
+ <p>Your current login role permits entry to this portal, but no active institutional appointment is recorded for your account. No executive role or delegated authority is assumed. The authorized institutional office must complete the formal appointment and permission process.</p>
+</div></section>
+<div class="grid">
+ <article class="card"><div class="label">Portal access</div><div class="value">Available</div><div class="note">Based on your existing SIS login role</div></article>
+ <article class="card"><div class="label">Active appointment</div><div class="value">None recorded</div><div class="note">No active appointment found for this account</div></article>
+ <article class="card"><div class="label">Institutional authority</div><div class="value">Not assigned</div><div class="note">No executive permissions inferred from login role</div></article>
+</div>
+<% }else{ %>
+<div class="grid">
+ <article class="card"><div class="label">Institutional position</div><div class="value"><%= appointment.position_title %></div><div class="note">Verified active appointment</div></article>
+ <article class="card"><div class="label">Portfolio</div><div class="value"><%= appointment.portfolio_title||'Not specified' %></div><div class="note">From the appointment register</div></article>
+ <article class="card"><div class="label">Mapped permissions</div><div class="value"><%= permissions.length %></div><div class="note">Active position-permission mappings</div></article>
+</div>
+<% } %>
+
+<section class="section" id="responsibilities">
+ <div class="section-head"><h2><%= profile?'Your role focus':'Your workspace' %></h2>
+ <p class="note"><%= profile?'Dashboard focus based on your formal institutional position.':'Your role-specific workspace activates after an appointment is recorded.' %></p></div>
+ <% if(profile){ %><div class="grid">
+ <% profile.focus.forEach((item,i)=>{ %>
+ <article class="card"><div class="label">Responsibility <%= i+1 %></div>
+ <div class="value" style="font-size:15px"><%= item %></div>
+ <div class="note">Actions depend on assigned permissions and scope.</div></article>
+ <% }); %></div>
+ <% }else{ %><div class="empty">No responsibilities are assigned to this account in the institutional appointment register yet.</div><% } %>
+</section>
+
+<section class="section" id="appointment">
+ <div class="section-head"><h2>Appointment record</h2><p class="note">Read-only information from the institutional governance register.</p></div>
+ <div class="panel">
+ <% if(appointment){ %>
+ <div class="row"><span>Position</span><strong><%= appointment.position_title %></strong></div>
+ <div class="row"><span>Position code</span><strong><%= appointment.position_code %></strong></div>
+ <div class="row"><span>Reference</span><strong><%= appointment.appointment_reference||'Not recorded' %></strong></div>
+ <div class="row"><span>Portfolio</span><strong><%= appointment.portfolio_title||'Not specified' %></strong></div>
+ <div class="row"><span>Start date</span><strong><%= new Date(appointment.starts_at).toLocaleDateString('en-GB') %></strong></div>
+ <div class="row"><span>End date</span><strong><%= appointment.ends_at?new Date(appointment.ends_at).toLocaleDateString('en-GB'):'No end date recorded' %></strong></div>
+ <% }else{ %><div class="empty">No active appointment is linked to your account. This page does not create or modify appointments.</div><% } %>
+ </div>
+</section>
+
+<section class="section" id="authority">
+ <div class="section-head"><h2>Authority & access</h2><p class="note">Permissions come from institutional position mappings, not sidebar visibility.</p></div>
+ <div class="panel">
+ <% if(appointment&&permissions.length){ permissions.forEach(p=>{ %>
+ <div class="row"><span><%= p.permission_name %></span><strong><%= p.scope_rule.replace(/_/g,' ') %></strong></div>
+ <% }); }else{ %>
+ <div class="empty"><%= appointment?'No active permissions are mapped to this position. Protected institutional actions remain unavailable.':'No institutional authority is assigned because no active appointment is recorded.' %></div>
+ <% } %>
+ </div>
+</section>
+
+<section class="section" id="account">
+ <div class="section-head"><h2>Account & security</h2><p class="note">Your existing SIS account and authenticated session.</p></div>
+ <div class="panel">
+ <div class="row"><span>Account</span><strong><%= user&&user.username?user.username:displayName %></strong></div>
+ <div class="row"><span>Login role</span><strong><%= user&&user.role?user.role:'Not available' %></strong></div>
+ <div class="row"><span>Portal authorization</span><strong>Appointment and permission controlled</strong></div>
+ </div>
+</section>
+
+<footer class="footer"><span>LuxMind SIS · Rectorate Portal</span><span>Existing Rectorate dashboard remains separate</span></footer>
+</main></div>
+<script>
+document.getElementById('themeToggle').addEventListener('click',function(){
+ const root=document.documentElement;
+ const next=root.dataset.theme==='dark'?'light':'dark';
+ root.dataset.theme=next;
+ try{localStorage.setItem('luxmind-rectorate-portal-theme',next)}catch(e){}
+});
+</script>
+</body></html>

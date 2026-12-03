@@ -1,0 +1,1495 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LuxMind SIS - Faculty Attendance</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --navy: #0a1e32;
+      --deep: #0f2a44;
+      --blue: #1e4d7b;
+      --amber: #f5a623;
+      --gold: #ffc857;
+      --mist: #eef4fa;
+      --frost: #d9e6f2;
+      --ice: #f7fafd;
+      --success: #1f9d68;
+      --danger: #d94b4b;
+      --shadow-soft: 0 8px 20px -6px rgba(10,30,50,0.12);
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: var(--ice);
+      min-height: 100vh;
+      display: flex;
+      color: var(--navy);
+    }
+
+    /* SIDEBAR */
+
+    .sidebar {
+      width: 280px;
+      background: var(--navy);
+      color: #fff;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      overflow-y: auto;
+      box-shadow: 4px 0 20px rgba(0,0,0,0.1);
+      z-index: 100;
+      transition: transform 0.3s ease;
+    }
+
+    .sidebar-brand {
+      padding: 2rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      position: sticky;
+      top: 0;
+      background: var(--navy);
+      z-index: 10;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      background: var(--amber);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .brand-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-name span {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--gold);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .sidebar-menu {
+      list-style: none;
+      padding: 1rem 0;
+    }
+
+    .menu-item {
+      cursor: pointer;
+    }
+
+    .menu-link {
+      display: flex;
+      align-items: center;
+      padding: 0.75rem 1.5rem;
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: 0.2s;
+      border-left: 3px solid transparent;
+    }
+
+    .menu-link:hover {
+      color: #fff;
+      background: rgba(255,255,255,0.05);
+    }
+
+    .menu-link i.main-icon {
+      width: 25px;
+      color: var(--gold);
+      font-size: 0.95rem;
+      opacity: 0.8;
+    }
+
+    .menu-link .arrow {
+      margin-left: auto;
+      font-size: 0.65rem;
+      transition: transform 0.3s;
+    }
+
+    .menu-link.active {
+      color: #fff;
+      background: rgba(255,255,255,0.1);
+      border-left-color: var(--gold);
+    }
+
+    .submenu {
+      list-style: none;
+      display: none;
+      background: rgba(0,0,0,0.15);
+    }
+
+    .submenu.open {
+      display: block;
+    }
+
+    .submenu .menu-link {
+      padding-left: 3.5rem;
+      font-size: 0.8rem;
+    }
+
+    .menu-item.open > .menu-link .arrow {
+      transform: rotate(90deg);
+    }
+
+    /* MAIN CONTENT */
+
+    .main-content {
+      margin-left: 280px;
+      padding: 2.5rem;
+      flex: 1;
+      width: calc(100% - 280px);
+      min-width: 0;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    .greeting h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .greeting p {
+      color: #64748b;
+      font-weight: 500;
+      font-size: 0.95rem;
+      margin-top: 0.3rem;
+    }
+
+    .btn-back,
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--blue);
+      font-weight: 800;
+      text-decoration: none;
+      margin-bottom: 1.2rem;
+      font-size: 0.9rem;
+    }
+
+    /* COURSE CARDS */
+
+    .course-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .course-card {
+      background: #fff;
+      border-radius: 1.25rem;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--frost);
+      padding: 1.5rem;
+      text-decoration: none;
+      color: var(--navy);
+      display: block;
+      transition: 0.2s;
+    }
+
+    .course-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 25px rgba(10,30,50,0.13);
+    }
+
+    .course-code {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--blue);
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .course-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+    }
+
+    .course-info {
+      font-size: 0.85rem;
+      color: #64748b;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .course-info i {
+      color: var(--amber);
+      width: 20px;
+    }
+
+    /* ATTENDANCE TABLE */
+
+    .attendance-layout {
+      display: block;
+      width: 100%;
+    }
+
+    .attendance-table-card {
+      width: 100%;
+      background: #fff;
+      border: 1px solid var(--frost);
+      border-radius: 18px;
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+    }
+
+    .attendance-table-heading {
+      padding: 1.4rem 1.6rem;
+      background: var(--mist);
+      border-bottom: 1px solid var(--frost);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .attendance-table-heading h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .attendance-table-heading p {
+      margin-top: 5px;
+      color: #64748b;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .attendance-date {
+      background: #fff;
+      border: 1px solid var(--frost);
+      padding: 9px 14px;
+      border-radius: 10px;
+      color: var(--blue);
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .attendance-table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .attendance-table {
+      width: 100%;
+      min-width: 1050px;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    .attendance-table th,
+    .attendance-table td {
+      border-bottom: 1px solid #e8eef5;
+      padding: 14px 12px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .attendance-table thead th {
+      background: #f7fafd;
+      color: var(--navy);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .attendance-table tbody tr {
+      transition: background 0.2s;
+    }
+
+    .attendance-table tbody tr:hover {
+      background: #f8fbff;
+    }
+
+    .attendance-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .number-column {
+      width: 55px;
+      color: #94a3b8;
+      font-weight: 800;
+    }
+
+    .student-column {
+      width: 280px;
+      min-width: 280px;
+      text-align: left !important;
+    }
+
+    .student-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .student-avatar {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #e1eaf3;
+      background: var(--blue);
+    }
+
+    .student-avatar-fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .student-details {
+      min-width: 0;
+    }
+
+    .student-details strong {
+      display: block;
+      color: var(--navy);
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .student-details span {
+      display: block;
+      color: #64748b;
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    /* HOURLY QR HEADERS */
+
+    .hour-heading {
+      min-width: 165px;
+    }
+
+    .hour-heading-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .hour-title {
+      color: var(--navy);
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .hour-date {
+      color: #64748b;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .hour-qr {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      padding: 5px;
+      background: #fff;
+      border: 1px solid var(--frost);
+      border-radius: 10px;
+      cursor: zoom-in;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .hour-qr:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 15px rgba(10,30,50,0.12);
+    }
+
+    .qr-validity {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--success);
+      background: #eaf7f0;
+      padding: 5px 8px;
+      border-radius: 20px;
+      font-size: 0.63rem;
+      font-weight: 800;
+    }
+
+    /* TWO RADIO BUTTONS PER HOUR */
+
+    .hour-attendance {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .hour-attendance label {
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .hour-attendance input[type="radio"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 21px;
+      height: 21px;
+      border: 2px solid var(--danger);
+      border-radius: 50%;
+      background: #fff;
+      cursor: pointer;
+      margin: 0;
+      transition: 0.18s ease;
+    }
+
+    .hour-attendance input[type="radio"]:checked {
+      border: 6px solid var(--success);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(31,157,104,0.12);
+    }
+
+    .hour-attendance input[type="radio"]:focus-visible {
+      outline: 3px solid rgba(30,77,123,0.25);
+      outline-offset: 3px;
+    }
+
+    /* LEGEND AND SAVE */
+
+    .attendance-legend {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 18px;
+      padding: 13px 18px;
+      background: #fbfdff;
+      border-top: 1px solid #e8eef5;
+      color: #64748b;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid var(--danger);
+    }
+
+    .legend-dot.green {
+      border: 4px solid var(--success);
+    }
+
+    .attendance-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding: 1.3rem 1.5rem;
+      background: #fff;
+      border-top: 1px solid #e8eef5;
+    }
+
+    .btn-save {
+      background: var(--navy);
+      color: #fff;
+      padding: 1rem 2.5rem;
+      border-radius: 100px;
+      border: none;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.2s;
+      min-width: 210px;
+    }
+
+    .btn-save:hover {
+      background: var(--deep);
+      transform: translateY(-2px);
+    }
+
+    /* QR MODAL */
+
+    .qr-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background: rgba(5,20,35,0.88);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .qr-modal.active {
+      display: flex;
+    }
+
+    .qr-modal-content {
+      width: min(720px, 92vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 22px;
+      padding: 30px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+
+    .qr-countdown {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 9px;
+      margin: 5px auto 18px;
+      color: #0e9f6e;
+      font-weight: 800;
+    }
+
+    .qr-countdown-number {
+      font-size: clamp(2.5rem, 7vw, 4.5rem);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .qr-countdown-label {
+      font-size: 1rem;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    @media (max-width: 600px) {
+      .qr-modal {
+        padding: 10px;
+      }
+
+      .qr-modal-content {
+        width: 96vw;
+        padding: 22px 12px;
+      }
+    }
+
+    .qr-modal-close {
+      position: absolute;
+      top: 12px;
+      right: 15px;
+      border: none;
+      background: #eef4fa;
+      color: var(--navy);
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .qr-modal-content h3 {
+      color: var(--navy);
+      font-size: 1.1rem;
+      margin: 10px 0 5px;
+    }
+
+    .qr-modal-content p {
+      color: #64748b;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .qr-modal-image {
+      width: min(460px, 75vw);
+      max-height: 55vh;
+      aspect-ratio: 1;
+      object-fit: contain;
+      margin: 18px auto 12px;
+      display: block;
+      padding: 12px;
+      background: #fff;
+      border: 1px solid var(--frost);
+      border-radius: 16px;
+    }
+
+    /* MOBILE MENU */
+
+    .mobile-menu-btn {
+      display: none;
+      position: fixed;
+      top: 1rem;
+      left: 1rem;
+      z-index: 1001;
+      background: var(--navy);
+      color: var(--gold);
+      border: none;
+      width: 45px;
+      height: 45px;
+      border-radius: 10px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10,30,50,0.5);
+      z-index: 999;
+      backdrop-filter: blur(2px);
+    }
+
+    @media (max-width: 768px) {
+      .mobile-menu-btn {
+        display: flex;
+      }
+
+      .sidebar {
+        transform: translateX(-100%);
+      }
+
+      .sidebar.active {
+        transform: translateX(0);
+      }
+
+      .sidebar-overlay.active {
+        display: block;
+      }
+
+      .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding: 1.5rem;
+        padding-top: 5rem;
+      }
+
+      .greeting h1 {
+        font-size: 1.4rem;
+      }
+
+      .attendance-table {
+        min-width: 1050px;
+      }
+
+      .attendance-table-heading {
+        padding: 1rem;
+      }
+
+      .attendance-actions {
+        padding: 1rem;
+      }
+
+      .attendance-actions .btn-save {
+        width: 100%;
+      }
+
+      .attendance-legend {
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .course-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+  <link rel="stylesheet" href="/css/mobile.css">
+  <script src="/js/mobile.js" defer></script>
+</head>
+
+<body>
+
+  <button class="mobile-menu-btn"
+          type="button"
+          onclick="toggleMobileMenu()">
+    <i class="fas fa-bars"></i>
+  </button>
+
+  <div class="sidebar-overlay"
+       id="sidebarOverlay"
+       onclick="toggleMobileMenu()">
+  </div>
+
+  <!-- SIDEBAR -->
+
+  <aside class="sidebar" id="sidebar">
+
+    <div class="sidebar-brand">
+      <div class="brand-mark">L</div>
+
+      <div class="brand-name">
+        LuxMind SIS
+        <span>Faculty Portal</span>
+      </div>
+    </div>
+
+    <ul class="sidebar-menu">
+
+      <li class="menu-item">
+        <a href="/sis/advisor/approvals" class="menu-link">
+          <i class="fas fa-home main-icon"></i>
+          Dashboard
+        </a>
+      </li>
+
+      <li class="menu-item open">
+
+        <a href="#"
+           class="menu-link active"
+           onclick="toggle(event, this)">
+
+          <i class="fas fa-book-open main-icon"></i>
+          Course Management
+
+          <i class="fas fa-chevron-right arrow"></i>
+        </a>
+
+        <ul class="submenu open">
+
+          <li class="menu-item">
+            <a href="/sis/faculty/attendance"
+               class="menu-link active">
+
+              <i class="fas fa-user-check main-icon"></i>
+              Attendance Management
+            </a>
+          </li>
+
+          <li class="menu-item">
+            <a href="#" class="menu-link">
+              <i class="fas fa-pen main-icon"></i>
+              Grade Entry
+            </a>
+          </li>
+
+        </ul>
+      </li>
+
+    </ul>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+
+  <main class="main-content">
+
+    <a href="javascript:history.back()" class="btn-back">
+      <i class="fas fa-arrow-left"></i>
+      Back
+    </a>
+
+    <div class="top-bar">
+
+      <div class="greeting">
+        <h1>Attendance Management</h1>
+        <p>Only the courses assigned to you are shown below.</p>
+      </div>
+
+    </div>
+
+    <% if (!section) { %>
+
+      <!-- TEACHER'S COURSE LIST -->
+
+      <div class="course-grid">
+
+        <% if (courses.length === 0) { %>
+
+          <div style="background:#fff;padding:2rem;border-radius:1.25rem;color:#64748b;">
+            You are not assigned to teach any courses.
+          </div>
+
+        <% } %>
+
+        <% courses.forEach(course => { %>
+
+          <a href="/sis/faculty/attendance/<%= course.section_id %>"
+             class="course-card">
+
+            <div class="course-code">
+              <%= course.code %> · <%= course.group_name %>
+            </div>
+
+            <div class="course-title">
+              <%= course.title %>
+            </div>
+
+            <div class="course-info">
+
+              <span>
+                <i class="fas fa-calendar-alt"></i>
+                <%= course.day_of_week || 'TBA' %>
+              </span>
+
+              <span>
+                <i class="fas fa-clock"></i>
+                <%= course.start_time || 'TBA' %>
+              </span>
+
+            </div>
+
+          </a>
+
+        <% }) %>
+
+      </div>
+
+    <% } else { %>
+
+      <!-- SELECTED COURSE ATTENDANCE -->
+
+      <a href="/sis/faculty/attendance" class="back-btn">
+        <i class="fas fa-arrow-left"></i>
+        Back to My Courses
+      </a>
+
+      <div class="attendance-layout">
+
+        <div class="attendance-table-card">
+
+          <!-- TABLE HEADER -->
+
+          <div class="attendance-table-heading">
+
+            <div>
+              <h2>
+                <%= section.code %> —
+                <%= section.title %>
+                (<%= section.group_name %>)
+              </h2>
+
+              <p>Hourly student attendance register</p>
+            </div>
+
+            <div class="attendance-date">
+              <i class="fas fa-calendar-alt"></i>
+              <%= today %>
+            </div>
+
+          </div>
+
+          <!-- ATTENDANCE FORM -->
+
+          <form method="POST"
+                action="/sis/faculty/attendance/<%= section.id %>"
+                id="hourlyAttendanceForm">
+
+            <div class="attendance-table-scroll">
+
+              <table class="attendance-table">
+
+                <thead>
+
+                  <tr>
+
+                    <th class="number-column">
+                      No.
+                    </th>
+
+                    <th class="student-column">
+                      Student Information
+                    </th>
+
+                    <% hours.forEach(hour => { %>
+
+                      <th class="hour-heading">
+
+                        <div class="hour-heading-content">
+
+                          <div class="hour-title">
+                            <i class="fas fa-clock"></i>
+                            Hour <%= hour %>
+                          </div>
+
+                          <div class="hour-date">
+                            <%= today %>
+                          </div>
+
+                          <img
+                            class="hour-qr"
+                            src="<%= qrCodes[hour] %>"
+                            alt="Attendance QR code for hour <%= hour %>"
+                            data-hour="Hour <%= hour %>"
+                            data-date="<%= today %>"
+                            data-course="<%= section.code %> — <%= section.title %>"
+                            onclick="openQrModal(this)"
+                          >
+
+                          <span class="qr-validity">
+                            <i class="fas fa-shield-alt"></i>
+                            Expires in <%= qrExpirySeconds %> seconds
+                          </span>
+
+                        </div>
+
+                      </th>
+
+                    <% }) %>
+
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  <% if (students.length === 0) { %>
+
+                    <tr>
+                      <td colspan="<%= hours.length + 2 %>"
+                          style="padding:35px;color:#64748b;text-align:center;">
+
+                        <i class="fas fa-users"
+                           style="font-size:1.5rem;display:block;margin-bottom:10px;">
+                        </i>
+
+                        No students enrolled in this section yet.
+
+                      </td>
+                    </tr>
+
+                  <% } %>
+
+                  <% students.forEach((student, index) => { %>
+
+                    <tr>
+
+                      <!-- NUMBER -->
+
+                      <td class="number-column">
+                        <%= index + 1 %>
+                      </td>
+
+                      <!-- STUDENT PROFILE -->
+
+                      <td class="student-column">
+
+                        <div class="student-cell">
+
+                          <% if (student.profile_photo || student.avatar_url || student.photo_url) { %>
+
+                            <img
+                              class="student-avatar"
+                              src="<%= student.profile_photo || student.avatar_url || student.photo_url %>"
+                              alt="<%= student.full_name %>"
+                            >
+
+                          <% } else { %>
+
+                            <div class="student-avatar student-avatar-fallback">
+                              <%= student.full_name.charAt(0).toUpperCase() %>
+                            </div>
+
+                          <% } %>
+
+                          <div class="student-details">
+
+                            <strong>
+                              <%= student.full_name %>
+                            </strong>
+
+                            <span>
+                              ID: <%= student.username %>
+                            </span>
+
+                          </div>
+
+                        </div>
+
+                      </td>
+
+                      <!-- HOURLY ATTENDANCE -->
+
+                      <% hours.forEach(hour => {
+                        const hourlyStatus =
+                          student.attendance_by_hour &&
+                          student.attendance_by_hour[hour];
+                      %>
+
+                        <td>
+
+                          <div class="hour-attendance">
+
+                            <!-- PRESENT RADIO -->
+
+                            <label title="Present — Hour <%= hour %>">
+
+                              <input
+                                type="radio"
+                                name="status_<%= student.user_id %>_<%= hour %>"
+                                value="Present"
+                                aria-label="Mark <%= student.full_name %> present for hour <%= hour %>"
+                                <%= hourlyStatus === 'Present' ? 'checked' : '' %>
+                              >
+
+                            </label>
+
+                            <!-- ABSENT RADIO -->
+
+                            <label title="Absent — Hour <%= hour %>">
+
+                              <input
+                                type="radio"
+                                name="status_<%= student.user_id %>_<%= hour %>"
+                                value="Absent"
+                                aria-label="Mark <%= student.full_name %> absent for hour <%= hour %>"
+                                <%= hourlyStatus === 'Absent' ? 'checked' : '' %>
+                              >
+
+                            </label>
+
+                          </div>
+
+                        </td>
+
+                      <% }) %>
+
+                    </tr>
+
+                  <% }) %>
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+            <!-- LEGEND -->
+
+            <div class="attendance-legend">
+
+              <div class="legend-item">
+                <span class="legend-dot"></span>
+                Not marked
+              </div>
+
+              <div class="legend-item">
+                <span class="legend-dot green"></span>
+                Selected status
+              </div>
+
+            </div>
+
+            <!-- SAVE BUTTON -->
+
+            <div class="attendance-actions">
+
+              <button type="submit" class="btn-save">
+                <i class="fas fa-save"></i>
+                Save Attendance
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+      </div>
+
+      <!-- ENLARGED QR MODAL -->
+
+      <div class="qr-modal"
+           id="qrModal"
+           onclick="closeQrModal(event)">
+
+        <div class="qr-modal-content">
+
+          <button type="button"
+                  class="qr-modal-close"
+                  onclick="closeQrModal(event)">
+
+            <i class="fas fa-times"></i>
+
+          </button>
+
+          <h3 id="qrModalCourse">
+            Course Attendance
+          </h3>
+
+          <p id="qrModalDetails">
+            Hour · Date
+          </p>
+
+          <img
+            src=""
+            alt="Enlarged attendance QR code"
+            class="qr-modal-image"
+            id="qrModalImage"
+          >
+
+          <div class="qr-countdown">
+            <span class="qr-countdown-number" id="qrModalCountdown">100</span>
+            <span class="qr-countdown-label">seconds remaining</span>
+          </div>
+
+          <p>
+            <i class="fas fa-mobile-alt"></i>
+            Scan using your authenticated LuxMind SIS student account.
+          </p>
+
+        </div>
+
+      </div>
+
+    <% } %>
+
+  </main>
+
+  <!-- JAVASCRIPT -->
+
+  <script>
+
+    // COURSE MANAGEMENT MENU
+
+    function toggle(event, element) {
+
+      event.preventDefault();
+
+      const parent = element.parentElement;
+
+      parent.classList.toggle('open');
+
+      const submenu = parent.querySelector('.submenu');
+
+      if (submenu) {
+
+        submenu.classList.toggle('open');
+
+        const text = element.innerText.trim().split('\n')[0];
+
+        if (parent.classList.contains('open')) {
+
+          localStorage.setItem('menu_' + text, 'open');
+
+        } else {
+
+          localStorage.removeItem('menu_' + text);
+
+        }
+
+      }
+
+    }
+
+    // MOBILE SIDEBAR
+
+    function toggleMobileMenu() {
+
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebarOverlay');
+
+      if (sidebar && overlay) {
+
+        sidebar.classList.toggle('active');
+        overlay.classList.toggle('active');
+
+      }
+
+    }
+
+    // RESTORE SIDEBAR MENU STATE
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+      document.querySelectorAll('.menu-link').forEach(link => {
+
+        if (
+          link.nextElementSibling &&
+          link.nextElementSibling.classList.contains('submenu')
+        ) {
+
+          const text = link.innerText.trim().split('\n')[0];
+
+          if (localStorage.getItem('menu_' + text) === 'open') {
+
+            link.parentElement.classList.add('open');
+            link.nextElementSibling.classList.add('open');
+
+          }
+
+        }
+
+      });
+
+    });
+
+    // OPEN ENLARGED QR CODE
+
+    function openQrModal(element) {
+
+      const modal = document.getElementById('qrModal');
+      const image = document.getElementById('qrModalImage');
+
+      if (!modal || !image) return;
+
+      image.src = element.src;
+
+      const hourMatch = String(element.dataset.hour || '').match(/(\d+)/);
+      if (hourMatch) {
+        image.dataset.sourceHour = hourMatch[1];
+
+        const countdown = document.getElementById('qrModalCountdown');
+        if (countdown) {
+          countdown.textContent = element.dataset.remaining || '100';
+        }
+      }
+
+      document.getElementById('qrModalCourse').textContent =
+        element.dataset.course;
+
+      document.getElementById('qrModalDetails').textContent =
+        element.dataset.hour + ' · ' + element.dataset.date;
+
+      modal.classList.add('active');
+
+      document.body.style.overflow = 'hidden';
+
+    }
+
+    // CLOSE QR MODAL
+
+    function closeQrModal(event) {
+
+      const modal = document.getElementById('qrModal');
+
+      if (!modal) return;
+
+      if (
+        event.target === modal ||
+        event.target.closest('.qr-modal-close')
+      ) {
+
+        modal.classList.remove('active');
+
+        document.body.style.overflow = '';
+
+      }
+
+    }
+
+    // CLOSE MODAL WITH ESCAPE
+
+    document.addEventListener('keydown', function(event) {
+
+      if (event.key === 'Escape') {
+
+        const modal = document.getElementById('qrModal');
+
+        if (modal) {
+
+          modal.classList.remove('active');
+
+          document.body.style.overflow = '';
+
+        }
+
+      }
+
+    });
+
+  
+
+    // LIVE HOURLY ATTENDANCE UPDATES
+    (function () {
+      const form = document.getElementById('hourlyAttendanceForm');
+      if (!form) return;
+
+      // Protect only radio groups edited locally by the teacher.
+      const locallyEdited = new Set();
+
+      form.addEventListener('change', function (event) {
+        if (event.target.matches('input[type="radio"]')) {
+          locallyEdited.add(event.target.name);
+        }
+      });
+
+      async function refreshHourlyAttendance() {
+        try {
+          const response = await fetch(
+            '/sis/faculty/attendance/<%= section ? section.id : "" %>/status',
+            { credentials: 'same-origin', cache: 'no-store' }
+          );
+
+          if (!response.ok) return;
+
+          const result = await response.json();
+          const attendance = result.attendance || {};
+          const radios = form.querySelectorAll('input[type="radio"]');
+
+          radios.forEach(function (radio) {
+            const key = radio.name.replace(/^status_/, '');
+
+            if (locallyEdited.has(radio.name)) return;
+
+            const status = attendance[key] || null;
+            radio.checked = status === radio.value;
+          });
+        } catch (error) {
+          console.warn('Attendance refresh failed:', error);
+        }
+      }
+
+      refreshHourlyAttendance();
+      window.setInterval(refreshHourlyAttendance, 3000);
+    })();
+
+    // INDIVIDUAL QR COUNTDOWN AND AUTOMATIC RENEWAL
+    (function () {
+      const form = document.getElementById('hourlyAttendanceForm');
+      if (!form) return;
+
+      const sectionId = '<%= section ? section.id : "" %>';
+      const images = Array.from(document.querySelectorAll('.hour-qr'));
+
+      async function renewQrCode(image) {
+        if (image.dataset.renewing === 'true') return;
+
+        const match = String(image.dataset.hour || '').match(/(\d+)/);
+        if (!match) return;
+
+        image.dataset.renewing = 'true';
+
+        try {
+          const response = await fetch(
+            '/sis/faculty/attendance/' + sectionId +
+            '/qr/' + match[1],
+            {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }
+          );
+
+          if (!response.ok) {
+            throw new Error('QR renewal returned HTTP ' + response.status);
+          }
+
+          const result = await response.json();
+
+          if (!result.qrCode) {
+            throw new Error('The server did not return a new QR code.');
+          }
+
+          image.src = result.qrCode;
+
+          // Reset only after the server successfully creates the new QR.
+          image.dataset.remaining = String(
+            Number(result.expiresInSeconds) || 100
+          );
+
+          const modalImage = document.getElementById('qrModalImage');
+
+          if (
+            modalImage &&
+            modalImage.dataset.sourceHour === match[1]
+          ) {
+            modalImage.src = result.qrCode;
+
+            const countdown = document.getElementById('qrModalCountdown');
+            if (countdown) {
+              countdown.textContent = image.dataset.remaining;
+            }
+          }
+        } catch (error) {
+          console.warn('QR renewal failed for hour ' + match[1], error);
+        } finally {
+          delete image.dataset.renewing;
+        }
+      }
+
+      images.forEach(function (image) {
+        image.dataset.remaining = '100';
+
+        image.addEventListener('click', function () {
+          const match = String(image.dataset.hour || '').match(/(\d+)/);
+          const modalImage = document.getElementById('qrModalImage');
+
+          if (match && modalImage) {
+            modalImage.dataset.sourceHour = match[1];
+
+            const countdown = document.getElementById('qrModalCountdown');
+            if (countdown) {
+              countdown.textContent = image.dataset.remaining || '100';
+            }
+          }
+        });
+      });
+
+      // Every QR has its own countdown: 100, 99, ... 0.
+      window.setInterval(function () {
+        images.forEach(function (image) {
+          let remaining = Number(image.dataset.remaining);
+
+          if (!Number.isFinite(remaining)) remaining = 100;
+
+          if (remaining > 0) {
+            remaining -= 1;
+            image.dataset.remaining = String(remaining);
+          }
+
+          const match = String(image.dataset.hour || '').match(/(\d+)/);
+          const modalImage = document.getElementById('qrModalImage');
+
+          if (
+            match &&
+            modalImage &&
+            modalImage.dataset.sourceHour === match[1]
+          ) {
+            const countdown = document.getElementById('qrModalCountdown');
+            if (countdown) {
+              countdown.textContent = String(remaining);
+            }
+          }
+
+          if (remaining <= 0) {
+            renewQrCode(image);
+          }
+        });
+      }, 1000);
+    })();
+
+</script>

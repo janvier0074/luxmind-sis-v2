@@ -10165,6 +10165,13 @@ const hodManagementRouter = require('./routes/hod-management')({ pool });
 app.use('/sis/department-head/management', hodManagementRouter);
 app.use('/sis/directorate-portal', require('./routes/directorate'));
 
+
+// Rector Registrar Executive Workspace
+app.use(
+  '/sis/rectorate-portal/registrar',
+  require('./routes/rector-registrar')({ pool, requireRole })
+);
+
 app.listen(PORT, () => {
   console.log(`✅ LuxMind SIS running on port ${PORT}`);
 });

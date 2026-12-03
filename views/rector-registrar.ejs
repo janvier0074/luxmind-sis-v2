@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registrar Executive Workspace | LuxMind</title>
+<style>
+:root {
+  --bg:#f1f5f9; --panel:#fff; --text:#172b45;
+  --muted:#64748b; --line:#dce5ee; --primary:#087f8c;
+  --soft:#e5f5f4; --danger:#b42318;
+}
+body.dark {
+  --bg:#101b2b; --panel:#19283b; --text:#edf4fb;
+  --muted:#a9b8ca; --line:#34465c; --primary:#55c7c3;
+  --soft:#183b42; --danger:#ff8b83;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; background:var(--bg); color:var(--text);
+  font:14px Arial,sans-serif;
+}
+main { max-width:1500px; margin:auto; padding:22px; }
+.heading {
+  display:flex; justify-content:space-between;
+  align-items:center; gap:15px; flex-wrap:wrap;
+}
+h1 { margin:4px 0 8px; font-size:25px; }
+h2 { font-size:17px; margin:0 0 14px; }
+p { color:var(--muted); line-height:1.5; }
+.eyebrow { color:var(--primary); font-weight:bold; font-size:11px; letter-spacing:1px; }
+button, select, input, textarea {
+  font:inherit; border:1px solid var(--line); border-radius:8px;
+  padding:10px; background:var(--panel); color:var(--text);
+}
+button { cursor:pointer; }
+.primary { background:var(--primary); color:white; border:0; font-weight:bold; }
+.layout {
+  display:grid; grid-template-columns:235px minmax(0,1fr);
+  gap:18px; margin-top:20px;
+}
+nav, .panel, .metric {
+  background:var(--panel); border:1px solid var(--line);
+  border-radius:12px;
+}
+nav { padding:10px; align-self:start; }
+nav a {
+  display:block; padding:11px 10px; margin:3px 0;
+  color:var(--text); text-decoration:none; border-radius:7px;
+  font-weight:600;
+}
+nav a:hover, nav a.active { background:var(--soft); color:var(--primary); }
+.content { min-width:0; }
+.panel { padding:18px; margin-bottom:16px; }
+.metrics {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px; margin:16px 0;
+}
+.metric { padding:15px; min-width:0; }
+.metric strong { display:block; font-size:24px; margin:8px 0; }
+.metric span { color:var(--muted); font-size:12px; }
+form { display:grid; gap:10px; margin-top:12px; }
+input, textarea, select { width:100%; }
+textarea { min-height:90px; resize:vertical; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; min-width:600px; }
+th, td { text-align:left; padding:11px; border-bottom:1px solid var(--line); }
+th { color:var(--muted); font-size:12px; }
+.actions { display:flex; gap:8px; flex-wrap:wrap; }
+.status { font-weight:bold; color:var(--primary); }
+.empty { padding:20px; text-align:center; color:var(--muted); }
+.theme { border:1px solid var(--line); }
+@media(max-width:850px) {
+  main { padding:13px; }
+  .layout { grid-template-columns:1fr; }
+  nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; }
+  nav a { font-size:12px; padding:10px 7px; }
+  .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:480px) {
+  h1 { font-size:21px; }
+  .metrics { grid-template-columns:1fr 1fr; gap:8px; }
+  .metric { padding:11px; }
+  .metric strong { font-size:20px; }
+  nav { grid-template-columns:1fr 1fr; }
+  .panel { padding:13px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="heading">
+    <div>
+      <div class="eyebrow">PORTAL 1 · RECTORATE · REGISTRAR</div>
+      <h1>Registrar Executive Office</h1>
+      <p>Academic administration oversight, institutional decisions and accountability.</p>
+    </div>
+    <button class="theme" type="button" onclick="document.body.classList.toggle('dark')">Light / Dark</button>
+  </div>
+
+  <div class="layout">
+    <nav aria-label="Registrar workspace">
+      <% sections.forEach(function(key) { %>
+        <a class="<%= section === key ? 'active' : '' %>"
+           href="/sis/rectorate-portal/registrar/<%= key %>">
+          <%= titles[key] %>
+        </a>
+      <% }); %>
+    </nav>
+
+    <section class="content">
+      <div class="panel">
+        <div class="eyebrow">REGISTRAR OVERSIGHT</div>
+        <h2><%= title %></h2>
+        <p>Information displayed here is retrieved from the LuxMind database. Missing source data is not replaced with sample values.</p>
+      </div>
+
+      <% if (section === 'overview') { %>
+        <div class="metrics">
+          <% [
+            ['Student profiles','student_profiles'],
+            ['Enrollments','enrollments'],
+            ['Grade records','grades'],
+            ['Course withdrawals','course_withdrawals'],
+            ['Courses','courses'],
+            ['Departments','departments']
+          ].forEach(function(item) { %>
+            <div class="metric">
+              <span><%= item[0] %></span>
+              <strong><%= metrics[item[1]] === null ? 'Unavailable' : metrics[item[1]] %></strong>
+              <span>Database record count</span>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+
+      <% if (['records','registration','examinations','graduation','cases'].includes(section)) { %>
+        <div class="panel">
+          <h2>Existing institutional records</h2>
+          <% if (records.length) { %>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <% Object.keys(records[0]).forEach(function(key) { %>
+                      <th><%= key.replaceAll('_',' ') %></th>
+                    <% }); %>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% records.forEach(function(record) { %>
+                    <tr>
+                      <% Object.keys(records[0]).forEach(function(key) { %>
+                        <td><%= record[key] === null ? '—' : record[key] %></td>
+                      <% }); %>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="empty">No records available for this section from the connected source.</div>
+          <% } %>
+        </div>
+      <% } %>
+
+      <% if (['decisions','graduation','calendar','cases','directives'].includes(section)) { %>
+        <div class="panel">
+          <h2><%= section === 'decisions' ? 'Pending executive decisions' : 'Submit an item to the institutional workflow' %></h2>
+
+          <% if (section !== 'decisions') { %>
+            <form method="POST" action="/sis/rectorate-portal/registrar/items">
+              <label>Category</label>
+              <select name="category" required>
+                <% if (section === 'directives') { %>
+                  <option value="directive">Directive to Registrar</option>
+                <% } else if (section === 'calendar') { %>
+                  <option value="calendar">Academic calendar proposal</option>
+                <% } else if (section === 'graduation') { %>
+                  <option value="graduation">Graduation proposal</option>
+                <% } else if (section === 'cases') { %>
+                  <option value="case">Escalated academic case</option>
+                <% } %>
+              </select>
+              <label>Title</label>
+              <input name="title" required maxlength="250">
+              <label>Description and supporting context</label>
+              <textarea name="description" required></textarea>
+              <label>Requested action</label>
+              <textarea name="requested_action"></textarea>
+              <button class="primary" type="submit">Submit and record</button>
+            </form>
+          <% } %>
+
+          <% if (items.length) { %>
+            <% items.forEach(function(item) { %>
+              <div class="panel">
+                <strong><%= item.title %></strong>
+                <p><%= item.description %></p>
+                <p>Status: <span class="status"><%= item.status %></span></p>
+                <% if (item.requested_action) { %>
+                  <p>Requested action: <%= item.requested_action %></p>
+                <% } %>
+                <% if (item.status === 'pending') { %>
+                  <form method="POST" action="/sis/rectorate-portal/registrar/items/<%= item.id %>/decision">
+                    <select name="decision" required>
+                      <option value="">Select decision</option>
+                      <option value="approved">Approve</option>
+                      <option value="rejected">Reject</option>
+                      <option value="returned">Return for correction</option>
+                    </select>
+                    <textarea name="decision_note" placeholder="Reason and decision record" required></textarea>
+                    <button class="primary" type="submit">Record decision</button>
+                  </form>
+                <% } else if (item.decision_note) { %>
+                  <p>Decision note: <%= item.decision_note %></p>
+                <% } %>
+              </div>
+            <% }); %>
+          <% } else { %>
+            <div class="empty">No workflow items have been recorded in this category.</div>
+          <% } %>
+        </div>
+      <% } %>
+
+      <% if (['performance','reports'].includes(section)) { %>
+        <div class="panel">
+          <h2>Recorded workflow activity</h2>
+          <% if (records.length) { %>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Category</th><th>Status</th><th>Recorded items</th></tr></thead>
+                <tbody>
+                  <% records.forEach(function(row) { %>
+                    <tr><td><%= row.category %></td><td><%= row.status %></td><td><%= row.total %></td></tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="empty">No workflow activity has been recorded yet.</div>
+          <% } %>
+        </div>
+      <% } %>
+
+      <% if (section === 'certificates') { %>
+        <div class="panel">
+          <h2>Transcript and certificate oversight</h2>
+          <p>Student profile, academic and examination records are available through the Academic Records and Examinations sections. Certificate issuance must be connected to the university's authorized transcript and certificate register before issuing or verifying documents here.</p>
+        </div>
+      <% } %>
+
+      <% if (section === 'audit') { %>
+        <div class="panel">
+          <h2>Registrar workspace audit history</h2>
+          <% if (audit.length) { %>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Item</th><th>Actor</th><th>Action</th><th>Details</th><th>Date</th></tr></thead>
+                <tbody>
+                  <% audit.forEach(function(row) { %>
+                    <tr>
+                      <td><%= row.item_id || '—' %></td>
+                      <td><%= row.actor_id || '—' %></td>
+                      <td><%= row.action %></td>
+                      <td><%= row.details || '—' %></td>
+                      <td><%= row.created_at %></td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="empty">No audit events have been recorded yet.</div>
+          <% } %>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</main>
+</body>
+</html>

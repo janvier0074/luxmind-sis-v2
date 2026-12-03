@@ -51,6 +51,7 @@ const pool = new Pool({
     : false,
   connectionTimeoutMillis: 10000
 });
+app.locals.pool = pool;
 const resend = new Resend(process.env.RESEND_API_KEY || 're_missing_key');
 
 app.set('view engine', 'ejs');
@@ -69,7 +70,7 @@ app.use(session({
   secret: sessionSecret,
   resave: false, 
   saveUninitialized: false,
-  cookie: { secure: true, sameSite: 'lax', httpOnly: true }
+  cookie: { secure: process.env.NODE_ENV === 'production' ? 'auto' : false, sameSite: 'lax', httpOnly: true }
 }));
 
 // ============================================
@@ -407,6 +408,8 @@ app.post('/login', loginRateLimiter, async (req, res) => {
 
         if (user.role === 'rectorate')
           return res.redirect('/sis/rectorate-portal');
+        if (user.role === 'director')
+          return res.redirect('/sis/directorate-portal');
 
         if (user.role === 'teacher')
           return res.redirect('/sis/faculty');
@@ -3405,6 +3408,247 @@ app.get('/sis/dean/faculty-staff', requireRole('dean'), async (req, res) => {
 
 
 // ============================================
+
+// --- DEPARTMENT MANAGEMENT & GOVERNANCE ---
+async function ensureHodManagementTasksTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hod_department_tasks (
+      id BIGSERIAL PRIMARY KEY,
+      department_id TEXT NOT NULL,
+      title VARCHAR(200) NOT NULL,
+      description TEXT,
+      assigned_to VARCHAR(200),
+      due_date DATE,
+      status VARCHAR(30) NOT NULL DEFAULT 'pending',
+      created_by TEXT NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+function hodDepartmentContext(req) {
+  const u = req.session.user || {};
+  return {
+    departmentId: u.department_id || u.departmentId,
+    departmentName: u.department_name || u.departmentName || 'Assigned Department',
+    userId: u.id || u.user_id || u.userId
+  };
+}
+
+app.get('/sis/department-head/management', requireRole('department_head'), async (req, res) => {
+  try {
+    await ensureHodManagementTasksTable();
+
+    const context = hodDepartmentContext(req);
+    if (!context.departmentId || !context.userId) {
+      return res.status(403).send('Your department assignment is not available in your session. Please sign in again or contact the administrator.');
+    }
+
+    const tasks = await pool.query(
+      `SELECT id, title, description, assigned_to, due_date, status, created_at
+       FROM hod_department_tasks
+       WHERE department_id = $1
+       ORDER BY created_at DESC`,
+      [String(context.departmentId)]
+    );
+
+    res.render('department-management-governance', {
+      departmentName: context.departmentName,
+      tasks: tasks.rows,
+      user: req.session.user
+    });
+  } catch (error) {
+    console.error('Department management page error:', error);
+    res.status(500).send('Unable to load Department Management & Governance.');
+  }
+});
+
+app.post('/sis/department-head/management/tasks', requireRole('department_head'), async (req, res) => {
+  try {
+    await ensureHodManagementTasksTable();
+
+    const context = hodDepartmentContext(req);
+    if (!context.departmentId || !context.userId) {
+      return res.status(403).send('Your department assignment is not available. Please sign in again.');
+    }
+
+    const title = String(req.body.title || '').trim();
+    const description = String(req.body.description || '').trim();
+    const assignedTo = String(req.body.assigned_to || '').trim();
+    const dueDate = String(req.body.due_date || '').trim();
+
+    if (!title || title.length > 200) {
+      return res.status(400).send('A task title is required and must be no more than 200 characters.');
+    }
+
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? dueDate : null;
+
+    await pool.query(
+      `INSERT INTO hod_department_tasks
+       (department_id, title, description, assigned_to, due_date, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        String(context.departmentId),
+        title,
+        description || null,
+        assignedTo || null,
+        validDate,
+        String(context.userId)
+      ]
+    );
+
+    return res.redirect('/sis/department-head/management');
+  } catch (error) {
+    console.error('Department task creation error:', error);
+    res.status(500).send('Unable to save the departmental task.');
+  }
+});
+
+
+// ===== DEPARTMENT MANAGEMENT: FUNCTIONAL MODULES =====
+const HOD_GOV_MODULES = {
+  tasks:       { title: 'Tasks & Actions', icon: 'fa-list-check', action: 'Create departmental task' },
+  decisions:   { title: 'Decisions & Approvals', icon: 'fa-stamp', action: 'Record a decision or approval' },
+  staff:       { title: 'Staff Responsibilities', icon: 'fa-users-gear', action: 'Assign a staff responsibility' },
+  academic:    { title: 'Academic Coordination', icon: 'fa-graduation-cap', action: 'Record an academic coordination matter' },
+  meetings:    { title: 'Meetings & Committees', icon: 'fa-people-group', action: 'Schedule a meeting or record a resolution' },
+  reports:     { title: 'Reports & Recommendations', icon: 'fa-file-signature', action: 'Create a report or recommendation' },
+  directives:  { title: 'Directives & Communication', icon: 'fa-bullhorn', action: 'Issue a directive or communication' },
+  compliance:  { title: 'Compliance & Accountability', icon: 'fa-shield-halved', action: 'Record a compliance matter' },
+  escalations: { title: 'Dean Escalations', icon: 'fa-arrow-up-right-dots', action: 'Submit a matter for Dean review' }
+};
+
+async function ensureHodGovernanceTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hod_governance_records (
+      id BIGSERIAL PRIMARY KEY,
+      department_id TEXT NOT NULL,
+      module VARCHAR(30) NOT NULL,
+      title VARCHAR(200) NOT NULL,
+      details TEXT,
+      responsible_person VARCHAR(200),
+      due_date DATE,
+      status VARCHAR(30) NOT NULL DEFAULT 'open',
+      created_by TEXT NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+function hodGovernanceContext(req) {
+  const u = req.session.user || {};
+  return {
+    departmentId: u.department_id || u.departmentId,
+    departmentName: u.department_name || u.departmentName || 'Assigned Department',
+    userId: u.id || u.user_id || u.userId
+  };
+}
+
+// Dedicated Student Affairs workspace — register before the legacy :module route.
+app.use(
+  '/sis/department-head/management',
+  require('./routes/hod-student-affairs')({ pool, requireRole })
+);
+
+app.get('/sis/department-head/management/:module', requireRole('department_head'), async (req, res) => {
+  try {
+    const moduleKey = req.params.module;
+    const moduleInfo = HOD_GOV_MODULES[moduleKey];
+    if (!moduleInfo) return res.status(404).send('Management module not found.');
+
+    const ctx = hodGovernanceContext(req);
+    if (!ctx.departmentId || !ctx.userId) {
+      return res.status(403).send('Your department assignment is unavailable. Please sign in again or contact the administrator.');
+    }
+
+    await ensureHodGovernanceTable();
+
+    const result = await pool.query(
+      `SELECT id, title, details, responsible_person, due_date, status, created_at
+       FROM hod_governance_records
+       WHERE department_id = $1 AND module = $2
+       ORDER BY created_at DESC`,
+      [String(ctx.departmentId), moduleKey]
+    );
+
+    res.render('department-management-module', {
+      departmentName: ctx.departmentName,
+      moduleKey,
+      moduleInfo,
+      records: result.rows
+    });
+  } catch (error) {
+    console.error('HOD governance module load error:', error);
+    res.status(500).send('Unable to load this management workspace.');
+  }
+});
+
+app.post('/sis/department-head/management/:module/items', requireRole('department_head'), async (req, res) => {
+  try {
+    const moduleKey = req.params.module;
+    if (!HOD_GOV_MODULES[moduleKey]) return res.status(404).send('Management module not found.');
+
+    const ctx = hodGovernanceContext(req);
+    if (!ctx.departmentId || !ctx.userId) {
+      return res.status(403).send('Your department assignment is unavailable. Please sign in again.');
+    }
+
+    const title = String(req.body.title || '').trim();
+    const details = String(req.body.details || '').trim();
+    const responsible = String(req.body.responsible_person || '').trim();
+    const rawDate = String(req.body.due_date || '').trim();
+    const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : null;
+
+    if (!title || title.length > 200) {
+      return res.status(400).send('A title is required (maximum 200 characters).');
+    }
+
+    await ensureHodGovernanceTable();
+    await pool.query(
+      `INSERT INTO hod_governance_records
+       (department_id, module, title, details, responsible_person, due_date, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [String(ctx.departmentId), moduleKey, title, details || null,
+       responsible || null, dueDate, String(ctx.userId)]
+    );
+
+    res.redirect(`/sis/department-head/management/${moduleKey}`);
+  } catch (error) {
+    console.error('HOD governance record creation error:', error);
+    res.status(500).send('Unable to save this record.');
+  }
+});
+
+app.post('/sis/department-head/management/:module/items/:id/status', requireRole('department_head'), async (req, res) => {
+  try {
+    const moduleKey = req.params.module;
+    const ctx = hodGovernanceContext(req);
+    const allowed = ['open', 'in_progress', 'pending_review', 'completed', 'rejected'];
+
+    if (!HOD_GOV_MODULES[moduleKey]) return res.status(404).send('Management module not found.');
+    if (!ctx.departmentId) return res.status(403).send('Department assignment unavailable.');
+
+    const status = String(req.body.status || '');
+    if (!allowed.includes(status)) return res.status(400).send('Invalid status.');
+
+    await ensureHodGovernanceTable();
+    const updated = await pool.query(
+      `UPDATE hod_governance_records
+       SET status = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2 AND department_id = $3 AND module = $4
+       RETURNING id`,
+      [status, req.params.id, String(ctx.departmentId), moduleKey]
+    );
+
+    if (!updated.rowCount) return res.status(404).send('Record not found in your department.');
+    res.redirect(`/sis/department-head/management/${moduleKey}`);
+  } catch (error) {
+    console.error('HOD governance status update error:', error);
+    res.status(500).send('Unable to update this record.');
+  }
+});
+
 // --- DEPARTMENT HEAD PORTAL ---
 // ============================================
 app.get('/sis/department-head', requireRole('department_head'), async (req, res) => {
@@ -8297,11 +8541,940 @@ app.get('/sis/announcements', requireLogin, async (req, res) => {
 // -----------------------------------------------------
 
 // SHARED EXECUTIVE RECTORATE PORTAL — PORTAL 1
+// Scope-aware: honors institutional_appointment_scopes + scope_rule
+
+// REVENUE OVERVIEW
+app.get('/sis/rectorate-portal/finance/revenue', requireRole('rectorate'), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const bySem = await pool.query(`SELECT academic_year, semester_number, COALESCE(SUM(paid_amount),0) AS total, COUNT(*)::int AS invoices FROM semester_invoices GROUP BY academic_year, semester_number ORDER BY academic_year DESC, semester_number DESC`);
+    const total = await pool.query(`SELECT COALESCE(SUM(paid_amount),0) AS t FROM semester_invoices`);
+    res.render('rectorate-finance-revenue', { user: req.session.user, bySem: bySem.rows, total: total.rows[0].t });
+  } catch(e) { console.error(e); res.status(500).send('Error'); }
+});
+
+// EXPENSES OVERVIEW
+app.get('/sis/rectorate-portal/finance/expenses', requireRole('rectorate'), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const byCat = await pool.query(`SELECT category, COALESCE(SUM(amount),0) AS total, COUNT(*)::int AS entries FROM university_expenses GROUP BY category ORDER BY total DESC`);
+    const total = await pool.query(`SELECT COALESCE(SUM(amount),0) AS t FROM university_expenses`);
+    res.render('rectorate-finance-expenses', { user: req.session.user, byCat: byCat.rows, total: total.rows[0].t });
+  } catch(e) { console.error(e); res.status(500).send('Error'); }
+});
+
+// NET FUNDS
+app.get('/sis/rectorate-portal/finance/net', requireRole('rectorate'), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const [rev, exp] = await Promise.all([
+      pool.query(`SELECT COALESCE(SUM(paid_amount),0) AS t FROM semester_invoices`),
+      pool.query(`SELECT COALESCE(SUM(amount),0) AS t FROM university_expenses`)
+    ]);
+    const revenue = Number(rev.rows[0].t);
+    const expenses = Number(exp.rows[0].t);
+    const bySem = await pool.query(`
+      WITH r AS (SELECT academic_year, semester_number, SUM(paid_amount) AS rev FROM semester_invoices GROUP BY academic_year, semester_number),
+           e AS (SELECT academic_year, semester_number, SUM(amount) AS exp FROM university_expenses GROUP BY academic_year, semester_number)
+      SELECT COALESCE(r.academic_year, e.academic_year) AS ay,
+             COALESCE(r.semester_number, e.semester_number) AS sem,
+             COALESCE(r.rev,0) AS revenue, COALESCE(e.exp,0) AS expenses
+        FROM r FULL OUTER JOIN e ON r.academic_year=e.academic_year AND r.semester_number=e.semester_number
+       ORDER BY ay DESC NULLS LAST, sem DESC NULLS LAST`);
+    res.render('rectorate-finance-net', { user: req.session.user, revenue, expenses, net: revenue - expenses, bySem: bySem.rows });
+  } catch(e) { console.error(e); res.status(500).send('Error'); }
+});
+
+// AUDIT
+app.get('/sis/rectorate-portal/finance/audit', requireRole('rectorate'), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    let rows = [];
+    try {
+      const r = await pool.query(`SELECT id, action, entity_type, entity_id, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 100`);
+      rows = r.rows;
+    } catch(e) {}
+    res.render('rectorate-finance-audit', { user: req.session.user, logs: rows });
+  } catch(e) { console.error(e); res.status(500).send('Error'); }
+});
+
+// --- EXECUTIVE BRIEFINGS VIEW (REAL DATA) ---
+app.get('/sis/rectorate-portal/briefings', requireRole('rectorate'), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    
+    // 1. Pending Appointments
+    const pendingAppts = await pool.query(`
+      SELECT a.id, a.appointment_reference, a.portfolio_title, a.status,
+             a.created_at, a.starts_at,
+             u.full_name AS candidate_name, u.email AS candidate_email,
+             ou.unit_name AS target_unit
+        FROM institutional_appointments a
+        LEFT JOIN users u ON u.id = a.user_id
+        LEFT JOIN organizational_units ou ON ou.id = a.organizational_unit_id
+       WHERE a.status = 'pending'
+       ORDER BY a.created_at DESC LIMIT 20
+    `).catch(() => ({ rows: [] }));
+
+    // 2. Recent Expenses
+    const recentExpenses = await pool.query(`
+      SELECT id, category, description, amount, academic_year, semester_number, created_at
+        FROM university_expenses
+       ORDER BY created_at DESC LIMIT 20
+    `).catch(() => ({ rows: [] }));
+
+    res.render('rectorate-executive-briefings', {
+      user: req.session.user,
+      pendingAppts: pendingAppts.rows,
+      recentExpenses: recentExpenses.rows
+    });
+  } catch (e) {
+    console.error('Briefings Error:', e);
+    res.status(500).send('Error loading briefings.');
+  }
+});
+
+// --- STRATEGIC OBJECTIVES VIEW (REAL DATA) ---
+// --- ACTION: Issue a directive to responsible office ---
+app.post('/sis/rectorate-portal/objectives/:id/directive', requireRole('rectorate'), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const objId = req.params.id;
+    const { directive_text } = req.body;
+    const senderId = req.session.user.id;
+
+    const obj = await pool.query(
+      'SELECT title, responsible_unit_id FROM strategic_objectives WHERE id = $1',
+      [objId]
+    );
+
+    if (obj.rows.length === 0) {
+      return res.redirect('/sis/rectorate-portal/objectives?err=Objective+not+found');
+    }
+
+    // Find the director of that unit (if any)
+    let receiverId = null;
+    if (obj.rows[0].responsible_unit_id) {
+      const dir = await pool.query(
+        `SELECT a.user_id FROM institutional_appointments a
+          WHERE a.organizational_unit_id = $1 AND a.status='active' LIMIT 1`,
+        [obj.rows[0].responsible_unit_id]
+      );
+      if (dir.rows.length > 0) receiverId = dir.rows[0].user_id;
+    }
+    // If no director assigned, default to rector self (so the message exists in DB at least)
+    if (!receiverId) receiverId = senderId;
+
+    await pool.query(
+      `INSERT INTO messages (sender_id, receiver_id, subject, body, is_read, created_at)
+       VALUES ($1, $2, $3, $4, 0, NOW())`,
+      [
+        senderId,
+        receiverId,
+        'Rector Directive: ' + obj.rows[0].title,
+        directive_text || 'Please prioritize progress on this strategic objective.',
+      ]
+    );
+
+    res.redirect('/sis/rectorate-portal/objectives?done=Directive+issued');
+  } catch (e) {
+    console.error('Directive error:', e);
+    res.redirect('/sis/rectorate-portal/objectives?err=' + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Mark objective as achieved ---
+app.post('/sis/rectorate-portal/objectives/:id/achieve', requireRole('rectorate'), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      `UPDATE strategic_objectives SET status='achieved', updated_at=NOW() WHERE id = $1`,
+      [req.params.id]
+    );
+    res.redirect('/sis/rectorate-portal/objectives?done=Objective+marked+achieved');
+  } catch (e) {
+    res.redirect('/sis/rectorate-portal/objectives?err=' + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Issue Directive (AUTO) ---
+app.get("/sis/rectorate-portal/objectives/:id/directive", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const objId = req.params.id;
+    const senderId = req.session.user.id;
+
+    const obj = await pool.query("SELECT title, responsible_unit_id FROM strategic_objectives WHERE id = $1", [objId]);
+    if (obj.rows.length === 0) return res.redirect("/sis/rectorate-portal/objectives?err=Objective+not+found");
+
+    const title = obj.rows[0].title;
+    const unitId = obj.rows[0].responsible_unit_id;
+
+    let receiverId = senderId;
+    let unitName = "Office";
+    if (unitId) {
+      const unit = await pool.query("SELECT unit_name FROM organizational_units WHERE id = $1", [unitId]);
+      if (unit.rows.length > 0) unitName = unit.rows[0].unit_name;
+
+      const dir = await pool.query("SELECT user_id FROM institutional_appointments WHERE organizational_unit_id = $1 AND status='active' LIMIT 1", [unitId]);
+      if (dir.rows.length > 0) receiverId = dir.rows[0].user_id;
+    }
+
+    const NL = String.fromCharCode(10);
+    const body = [
+      "OFFICIAL DIRECTIVE FROM THE RECTORATE",
+      "",
+      "To: Director of " + unitName,
+      "Regarding: " + title,
+      "",
+      "You are hereby instructed to provide an urgent update and action plan regarding this strategic objective. Please ensure immediate compliance.",
+      "",
+      "Signed,",
+      "Office of the Rector"
+    ].join(NL);
+
+    await pool.query(
+      "INSERT INTO messages (sender_id, receiver_id, subject, body, is_read, created_at) VALUES ($1, $2, $3, $4, 0, NOW())",
+      [senderId, receiverId, "Rector Directive: " + title, body]
+    );
+
+    res.redirect("/sis/rectorate-portal/objectives?done=Directive+automatically+sent+to+" + encodeURIComponent(unitName));
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/objectives?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Mark Achieved ---
+
+// --- ACTION: Mark Achieved (GET) ---
+app.get('/sis/rectorate-portal/objectives/:id/achieve', requireRole('rectorate'), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query("UPDATE strategic_objectives SET status='achieved', updated_at=NOW() WHERE id = $1", [req.params.id]);
+    res.redirect('/sis/rectorate-portal/objectives?done=Objective+marked+as+achieved');
+  } catch(e) {
+    res.redirect('/sis/rectorate-portal/objectives?err=' + encodeURIComponent(e.message));
+  }
+});
+
+app.get('/sis/rectorate-portal/objectives', requireRole('rectorate'), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    
+    // Fetch the objectives
+    const objectives = await pool.query('SELECT * FROM strategic_objectives ORDER BY deadline ASC').catch(() => ({ rows: [] }));
+    
+    // For each objective, run its metric_query to get the REAL current value
+    for (let obj of objectives.rows) {
+      if (obj.metric_query) {
+        try {
+          const result = await pool.query(obj.metric_query);
+          // Assume the query returns a single number as the first column
+          const key = Object.keys(result.rows[0])[0];
+          obj.current_value = Number(result.rows[0][key] || 0);
+        } catch (e) {
+          console.error('Metric query failed for objective', obj.id, ':', e.message);
+          obj.current_value = 0;
+        }
+      } else {
+        obj.current_value = 0;
+      }
+    }
+
+    res.render('rectorate-objectives', {
+      user: req.session.user,
+      objectives: objectives.rows,
+      flashMessage: req.query.done || null,
+      errorMessage: req.query.err || null
+    });
+  } catch (e) {
+    console.error('Objectives Error:', e);
+    res.status(500).send('Error loading objectives.');
+  }
+});
+
+// --- EXECUTIVE CALENDAR ---
+// --- ACTION: Add new calendar event (Secretariat/Rector) ---
+app.post("/sis/rectorate-portal/calendar/add", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const { title, event_type, event_date, start_time, end_time, location, agenda_deadline, responsible_unit_id } = req.body;
+    
+    await pool.query(
+      `INSERT INTO rectorate_events 
+       (title, event_type, event_date, start_time, end_time, location, agenda_deadline, responsible_unit_id, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending')`,
+      [title, event_type, event_date, start_time || null, end_time || null, location || null, agenda_deadline || null, responsible_unit_id || null]
+    );
+    
+    res.redirect("/sis/rectorate-portal/calendar?done=New+event+added+successfully");
+  } catch(e) {
+    console.error("Add event error:", e);
+    res.redirect("/sis/rectorate-portal/calendar?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACCREDITATION PAGE ---
+// --- RESEARCH & INNOVATION PAGE ---
+app.get("/sis/rectorate-portal/research", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    
+    const outputs = await pool.query("SELECT * FROM research_outputs ORDER BY publication_date DESC").catch(() => ({ rows: [] }));
+    const grants = await pool.query("SELECT * FROM grant_applications ORDER BY submitted_date DESC").catch(() => ({ rows: [] }));
+    
+    const stats = {
+      total_publications: outputs.rows.filter(r => r.output_type === "publication").length,
+      total_citations: outputs.rows.reduce((sum, r) => sum + (r.citation_count || 0), 0),
+      total_grants_active: grants.rows.filter(g => g.status === "approved" || g.status === "under_review").length,
+      total_funding_requested: grants.rows.reduce((sum, g) => sum + Number(g.requested_amount || 0), 0)
+    };
+
+    res.render("rectorate-research", {
+      user: req.session.user,
+      outputs: outputs.rows,
+      grants: grants.rows,
+      stats: stats,
+      flashMessage: req.query.done || null,
+      errorMessage: req.query.err || null
+    });
+  } catch(e) {
+    console.error("Research error:", e);
+    res.status(500).send("Error: " + e.message);
+  }
+});
+
+// --- ACTION: Approve grant ---
+app.get("/sis/rectorate-portal/research/grant/:id/approve", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query("UPDATE grant_applications SET status='approved', decision_date=NOW() WHERE id=$1", [req.params.id]);
+    res.redirect("/sis/rectorate-portal/research?done=Grant+approved");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/research?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Reject grant ---
+app.get("/sis/rectorate-portal/research/grant/:id/reject", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query("UPDATE grant_applications SET status='rejected', decision_date=NOW() WHERE id=$1", [req.params.id]);
+    res.redirect("/sis/rectorate-portal/research?done=Grant+rejected");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/research?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- GROWTH & FINANCE PAGE ---
+app.get("/sis/rectorate-portal/growth", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    
+    const enrollment = await pool.query(`
+      SELECT EXTRACT(YEAR FROM created_at) AS year, COUNT(*)::int AS count
+        FROM student_profiles
+       GROUP BY EXTRACT(YEAR FROM created_at)
+       ORDER BY year DESC LIMIT 5
+    `).catch(() => ({ rows: [] }));
+
+    const revenue = await pool.query("SELECT COALESCE(SUM(paid_amount),0) AS total FROM semester_invoices").catch(() => ({ rows: [{ total: 0 }] }));
+    const expenses = await pool.query("SELECT COALESCE(SUM(amount),0) AS total FROM university_expenses").catch(() => ({ rows: [{ total: 0 }] }));
+    
+    const budgets = await pool.query(`
+      SELECT category, COALESCE(SUM(amount),0) AS spent
+        FROM university_expenses
+       GROUP BY category
+       ORDER BY spent DESC
+    `).catch(() => ({ rows: [] }));
+
+    const rev = Number(revenue.rows[0].total || 0);
+    const exp = Number(expenses.rows[0].total || 0);
+
+    res.render("rectorate-growth", {
+      user: req.session.user,
+      enrollment: enrollment.rows,
+      revenue: rev,
+      expenses: exp,
+      net: rev - exp,
+      budgets: budgets.rows,
+      flashMessage: req.query.done || null,
+      errorMessage: req.query.err || null
+    });
+  } catch(e) {
+    console.error("Growth error:", e);
+    res.status(500).send("Error: " + e.message);
+  }
+});
+
+// --- ACTION: Reallocate budget (placeholder, updates expense category) ---
+app.get("/sis/rectorate-portal/growth/reallocate/:category", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      "UPDATE university_expenses SET amount = amount * 1.1 WHERE category = $1",
+      [req.params.category]
+    );
+    res.redirect("/sis/rectorate-portal/growth?done=Budget+reallocated+to+" + encodeURIComponent(req.params.category));
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/growth?err=" + encodeURIComponent(e.message));
+  }
+});
+
+app.get("/sis/rectorate-portal/accreditation", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const records = await pool.query(`
+      SELECT a.*, u.full_name AS signed_off_by_name
+        FROM accreditations a
+        LEFT JOIN users u ON u.id = a.signed_off_by
+       ORDER BY 
+         CASE a.status 
+           WHEN 'expired' THEN 1 
+           WHEN 'expiring' THEN 2 
+           WHEN 'pending' THEN 3 
+           WHEN 'active' THEN 4 
+         END,
+         a.expiration_date ASC NULLS LAST
+    `).catch(() => ({ rows: [] }));
+
+    res.render("rectorate-accreditation", {
+      user: req.session.user,
+      records: records.rows,
+      flashMessage: req.query.done || null,
+      errorMessage: req.query.err || null
+    });
+  } catch(e) {
+    console.error("Accreditation error:", e);
+    res.status(500).send("Error: " + e.message);
+  }
+});
+
+// --- ACTION: Sign off self-eval ---
+app.get("/sis/rectorate-portal/accreditation/:id/signoff", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      "UPDATE accreditations SET self_eval_status='approved', signed_off_by=$1, signed_off_at=NOW(), updated_at=NOW() WHERE id=$2",
+      [req.session.user.id, req.params.id]
+    );
+    res.redirect("/sis/rectorate-portal/accreditation?done=Self-evaluation+signed+off");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/accreditation?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Trigger corrective action ---
+app.get("/sis/rectorate-portal/accreditation/:id/corrective", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      "UPDATE accreditations SET corrective_action_requested=true, corrective_action_note='Rector has triggered mandatory corrective action', updated_at=NOW() WHERE id=$1",
+      [req.params.id]
+    );
+    // Also send a message to the responsible dean (if you have faculty dean lookup, skip for now)
+    await pool.query(
+      "INSERT INTO messages (sender_id, receiver_id, subject, body, is_read, created_at) VALUES ($1, $1, $2, $3, 0, NOW())",
+      [req.session.user.id, "Corrective Action Required — Accreditation", "The Rector has flagged this program for mandatory corrective action. Immediate remediation plan required."]
+    );
+    res.redirect("/sis/rectorate-portal/accreditation?done=Corrective+action+triggered");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/accreditation?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- PARTNERSHIPS / MOUs PAGE ---
+app.get("/sis/rectorate-portal/partnerships", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const partners = await pool.query(`
+      SELECT p.*, u.full_name AS ratified_by_name
+        FROM partnerships p
+        LEFT JOIN users u ON u.id = p.ratified_by
+       ORDER BY 
+         CASE p.mou_status 
+           WHEN 'expiring' THEN 1 
+           WHEN 'pending' THEN 2 
+           WHEN 'active' THEN 3 
+           WHEN 'terminated' THEN 4 
+         END,
+         p.expiration_date ASC NULLS LAST
+    `).catch(() => ({ rows: [] }));
+
+    res.render("rectorate-partnerships", {
+      user: req.session.user,
+      partners: partners.rows,
+      flashMessage: req.query.done || null,
+      errorMessage: req.query.err || null
+    });
+  } catch(e) {
+    console.error("Partnerships error:", e);
+    res.status(500).send("Error: " + e.message);
+  }
+});
+
+// --- ACTION: Ratify MoU ---
+app.get("/sis/rectorate-portal/partnerships/:id/ratify", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      "UPDATE partnerships SET mou_status='active', ratified_by=$1, ratified_at=NOW(), updated_at=NOW() WHERE id=$2",
+      [req.session.user.id, req.params.id]
+    );
+    res.redirect("/sis/rectorate-portal/partnerships?done=MoU+ratified+and+activated");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/partnerships?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Terminate MoU ---
+app.get("/sis/rectorate-portal/partnerships/:id/terminate", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      "UPDATE partnerships SET mou_status='terminated', terminated_by=$1, terminated_at=NOW(), updated_at=NOW() WHERE id=$2",
+      [req.session.user.id, req.params.id]
+    );
+    res.redirect("/sis/rectorate-portal/partnerships?done=MoU+terminated");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/partnerships?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Renew MoU (extends by 2 years) ---
+app.get("/sis/rectorate-portal/partnerships/:id/renew", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      "UPDATE partnerships SET mou_status='active', expiration_date = expiration_date + INTERVAL '2 years', updated_at=NOW() WHERE id=$1",
+      [req.params.id]
+    );
+    res.redirect("/sis/rectorate-portal/partnerships?done=MoU+renewed+for+2+years");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/partnerships?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// ============================================
+// UNIVERSITY COMMUNICATION SYSTEM
+// ============================================
+
+// --- INBOX: List received messages ---
+app.get("/sis/rectorate-portal/inbox", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const me = req.session.user.id;
+    
+    // Mark as read
+    await pool.query("UPDATE messages SET is_read = 1, read_at = NOW() WHERE receiver_id = $1 AND is_read = 0", [me]).catch(() => {});
+    
+    const inbox = await pool.query(`
+      SELECT m.*, u.full_name AS sender_name, u.role AS sender_role,
+             ou.unit_name AS sender_unit
+        FROM messages m
+        LEFT JOIN users u ON u.id = m.sender_id
+        LEFT JOIN institutional_appointments a ON a.user_id = u.id AND a.status = 'active'
+        LEFT JOIN organizational_units ou ON ou.id = a.organizational_unit_id
+       WHERE m.receiver_id = $1
+       ORDER BY m.created_at DESC
+       LIMIT 200
+    `, [me]).catch(() => ({ rows: [] }));
+    
+    res.render("rectorate-inbox", {
+      user: req.session.user,
+      inbox: inbox.rows,
+      flashMessage: req.query.done || null,
+      errorMessage: req.query.err || null
+    });
+  } catch(e) {
+    console.error("Inbox error:", e);
+    res.status(500).send("Error: " + e.message);
+  }
+});
+
+// --- SENT: List messages I sent ---
+app.get("/sis/rectorate-portal/sent", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const sent = await pool.query(`
+      SELECT m.*, u.full_name AS receiver_name, u.role AS receiver_role
+        FROM messages m
+        LEFT JOIN users u ON u.id = m.receiver_id
+       WHERE m.sender_id = $1
+       ORDER BY m.created_at DESC
+       LIMIT 200
+    `, [req.session.user.id]).catch(() => ({ rows: [] }));
+    
+    res.render("rectorate-sent", {
+      user: req.session.user,
+      sent: sent.rows,
+      flashMessage: req.query.done || null,
+      errorMessage: req.query.err || null
+    });
+  } catch(e) {
+    console.error("Sent error:", e);
+    res.status(500).send("Error: " + e.message);
+  }
+});
+
+// --- COMPOSE: Form to send message ---
+app.get("/sis/rectorate-portal/compose", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const recipients = await pool.query(`
+      SELECT id, full_name, role, email
+        FROM users
+       WHERE is_active = 1 AND id != $1
+         AND role IN ('director', 'dean', 'department_head', 'rectorate', 'admin')
+       ORDER BY 
+         CASE role
+           WHEN 'rectorate' THEN 1
+           WHEN 'admin' THEN 2
+           WHEN 'dean' THEN 3
+           WHEN 'director' THEN 4
+           WHEN 'department_head' THEN 5
+         END,
+         full_name
+       LIMIT 500
+    `, [req.session.user.id]).catch(() => ({ rows: [] }));
+    
+    res.render("rectorate-compose", {
+      user: req.session.user,
+      recipients: recipients.rows,
+      preselectedId: req.query.to || null,
+      flashMessage: req.query.done || null,
+      errorMessage: req.query.err || null
+    });
+  } catch(e) {
+    console.error("Compose error:", e);
+    res.status(500).send("Error: " + e.message);
+  }
+});
+
+// --- COMPOSE: Send message ---
+app.post("/sis/rectorate-portal/compose", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const { receiver_id, subject, body } = req.body;
+    
+    if (!receiver_id || !subject || !body) {
+      return res.redirect("/sis/rectorate-portal/compose?err=All+fields+required");
+    }
+    
+    await pool.query(
+      "INSERT INTO messages (sender_id, receiver_id, subject, body, is_read) VALUES ($1, $2, $3, $4, 0)",
+      [req.session.user.id, receiver_id, subject, body]
+    );
+    
+    res.redirect("/sis/rectorate-portal/sent?done=Message+sent+successfully");
+  } catch(e) {
+    console.error("Send error:", e);
+    res.redirect("/sis/rectorate-portal/compose?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- REPLY: Form to reply to a message ---
+app.get("/sis/rectorate-portal/message/:id/reply", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const original = await pool.query(`
+      SELECT m.*, u.full_name AS sender_name
+        FROM messages m
+        LEFT JOIN users u ON u.id = m.sender_id
+       WHERE m.id = $1 AND m.receiver_id = $2
+    `, [req.params.id, req.session.user.id]);
+    
+    if (original.rows.length === 0) {
+      return res.redirect("/sis/rectorate-portal/inbox?err=Message+not+found");
+    }
+    
+    res.render("rectorate-compose", {
+      user: req.session.user,
+      recipients: [{
+        id: original.rows[0].sender_id,
+        full_name: original.rows[0].sender_name,
+        role: "reply",
+        email: ""
+      }],
+      preselectedId: original.rows[0].sender_id,
+      subjectDefault: "Re: " + (original.rows[0].subject || ""),
+      bodyDefault: "",
+      flashMessage: null,
+      errorMessage: null
+    });
+  } catch(e) {
+    console.error("Reply error:", e);
+    res.redirect("/sis/rectorate-portal/inbox?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ANNOUNCEMENTS: List ---
+app.get("/sis/rectorate-portal/announcements", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const list = await pool.query(`
+      SELECT a.*, u.full_name AS sender_name
+        FROM announcements a
+        LEFT JOIN users u ON u.id = a.sender_id
+       ORDER BY a.created_at DESC
+       LIMIT 100
+    `).catch(() => ({ rows: [] }));
+    
+    res.render("rectorate-announcements", {
+      user: req.session.user,
+      announcements: list.rows,
+      flashMessage: req.query.done || null,
+      errorMessage: req.query.err || null
+    });
+  } catch(e) {
+    console.error("Announcements error:", e);
+    res.status(500).send("Error: " + e.message);
+  }
+});
+
+// --- ANNOUNCEMENTS: Create form ---
+app.get("/sis/rectorate-portal/announcements/new", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const faculties = await pool.query("SELECT id, faculty_name FROM faculties ORDER BY faculty_name").catch(() => ({ rows: [] }));
+    
+    res.render("rectorate-announcement-new", {
+      user: req.session.user,
+      faculties: faculties.rows,
+      flashMessage: null,
+      errorMessage: null
+    });
+  } catch(e) {
+    console.error(e);
+    res.status(500).send("Error: " + e.message);
+  }
+});
+
+// --- ANNOUNCEMENTS: Create action ---
+app.post("/sis/rectorate-portal/announcements/new", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const { title, body, audience, target_role, target_faculty_id, priority } = req.body;
+    
+    await pool.query(
+      `INSERT INTO announcements (title, body, sender_id, audience, target_role, target_faculty_id, priority)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [title, body, req.session.user.id, audience || "all", target_role || null, target_faculty_id || null, priority || "normal"]
+    );
+    
+    res.redirect("/sis/rectorate-portal/announcements?done=Announcement+published");
+  } catch(e) {
+    console.error(e);
+    res.redirect("/sis/rectorate-portal/announcements?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- NOTIFICATION BELL API: count + latest ---
+app.get("/sis/rectorate-portal/api/notifications", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const me = req.session.user.id;
+    
+    const count = await pool.query(
+      "SELECT COUNT(*)::int AS n FROM messages WHERE receiver_id = $1 AND is_read = 0",
+      [me]
+    );
+    
+    const recent = await pool.query(`
+      SELECT m.id, m.subject, m.is_read, m.created_at, u.full_name AS sender_name
+        FROM messages m
+        LEFT JOIN users u ON u.id = m.sender_id
+       WHERE m.receiver_id = $1
+       ORDER BY m.created_at DESC
+       LIMIT 5
+    `, [me]);
+    
+    res.json({
+      unread: count.rows[0].n,
+      messages: recent.rows
+    });
+  } catch(e) {
+    res.json({ unread: 0, messages: [] });
+  }
+});
+
+app.get("/sis/rectorate-portal/calendar", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const events = await pool.query(`
+      SELECT e.*, ou.unit_name AS responsible_unit,
+             u.full_name AS delegate_name
+        FROM rectorate_events e
+        LEFT JOIN organizational_units ou ON ou.id = e.responsible_unit_id
+        LEFT JOIN users u ON u.id = e.delegate_to
+       ORDER BY e.event_date ASC
+    `).catch(() => ({ rows: [] }));
+
+    const vrs = await pool.query(
+      "SELECT id, full_name FROM users WHERE role = 'rectorate' AND is_active = 1 ORDER BY full_name"
+    ).catch(() => ({ rows: [] }));
+
+    const units = await pool.query(
+      "SELECT id, unit_name FROM organizational_units WHERE unit_type = 'directorate' AND is_active = true ORDER BY unit_name"
+    ).catch(() => ({ rows: [] }));
+
+    res.render("rectorate-calendar", {
+      user: req.session.user,
+      events: events.rows,
+      viceRectors: vrs.rows,
+      directorates: units.rows,
+      flashMessage: req.query.done || null,
+      errorMessage: req.query.err || null
+    });
+  } catch(e) {
+    console.error("Calendar error:", e);
+    res.status(500).send("Error loading calendar: " + e.message);
+  }
+});
+
+// --- ACTION: Confirm attendance ---
+app.get("/sis/rectorate-portal/calendar/:id/confirm", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      "UPDATE rectorate_events SET status='confirmed', confirmed_at=NOW(), updated_at=NOW() WHERE id = $1",
+      [req.params.id]
+    );
+    res.redirect("/sis/rectorate-portal/calendar?done=Event+confirmed");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/calendar?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Delegate to Vice Rector ---
+app.get("/sis/rectorate-portal/calendar/:id/delegate/:vrId", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      "UPDATE rectorate_events SET status='delegated', delegate_to=$1, updated_at=NOW() WHERE id = $2",
+      [req.params.vrId, req.params.id]
+    );
+    res.redirect("/sis/rectorate-portal/calendar?done=Delegated+to+Vice+Rector");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/calendar?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Request Briefing ---
+app.get("/sis/rectorate-portal/calendar/:id/briefing", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    const senderId = req.session.user.id;
+    const ev = await pool.query("SELECT title, responsible_unit_id FROM rectorate_events WHERE id = $1", [req.params.id]);
+    if (ev.rows.length === 0) return res.redirect("/sis/rectorate-portal/calendar?err=Event+not+found");
+
+    const unitId = ev.rows[0].responsible_unit_id;
+    let receiverId = senderId;
+    if (unitId) {
+      const dir = await pool.query(
+        "SELECT user_id FROM institutional_appointments WHERE organizational_unit_id = $1 AND status='active' LIMIT 1",
+        [unitId]
+      );
+      if (dir.rows.length > 0) receiverId = dir.rows[0].user_id;
+    }
+
+    await pool.query(
+      "INSERT INTO messages (sender_id, receiver_id, subject, body, is_read, created_at) VALUES ($1, $2, $3, $4, 0, NOW())",
+      [senderId, receiverId, "Briefing Request: " + ev.rows[0].title,
+       "The Rector requests a full briefing pack (agenda, background documents, and speaking notes) for this event. Please prepare and submit before the deadline."]
+    );
+    res.redirect("/sis/rectorate-portal/calendar?done=Briefing+requested+from+secretariat");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/calendar?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Flag Conflict ---
+app.get("/sis/rectorate-portal/calendar/:id/conflict", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      "UPDATE rectorate_events SET status='conflict', conflict_note='Flagged by Rector', updated_at=NOW() WHERE id = $1",
+      [req.params.id]
+    );
+    res.redirect("/sis/rectorate-portal/calendar?done=Conflict+flagged+for+secretariat");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/calendar?err=" + encodeURIComponent(e.message));
+  }
+});
+
+// --- ACTION: Mark Done ---
+app.get("/sis/rectorate-portal/calendar/:id/done", requireRole("rectorate"), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    await pool.query(
+      "UPDATE rectorate_events SET status='completed', completed_at=NOW(), updated_at=NOW() WHERE id = $1",
+      [req.params.id]
+    );
+    res.redirect("/sis/rectorate-portal/calendar?done=Event+marked+completed");
+  } catch(e) {
+    res.redirect("/sis/rectorate-portal/calendar?err=" + encodeURIComponent(e.message));
+  }
+});
+
+app.get('/sis/rectorate-portal/finance', requireRole('rectorate'), async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    
+    // 1. Get Revenue (Total paid)
+    const rev = await pool.query(`SELECT COALESCE(SUM(paid_amount),0) AS total FROM semester_invoices`);
+    
+    // 2. Get Expenses
+    const exp = await pool.query(`SELECT COALESCE(SUM(amount),0) AS total FROM university_expenses`);
+    
+    // 3. Group Revenue by Semester
+    const revSem = await pool.query(`
+      SELECT academic_year, semester_number, SUM(paid_amount) AS total
+      FROM semester_invoices
+      GROUP BY academic_year, semester_number
+      ORDER BY academic_year DESC, semester_number DESC
+    `);
+    
+    // 4. Group Expenses by Semester
+    const expSem = await pool.query(`
+      SELECT academic_year, semester_number, SUM(amount) AS total
+      FROM university_expenses
+      GROUP BY academic_year, semester_number
+      ORDER BY academic_year DESC, semester_number DESC
+    `);
+    
+    // 5. Group Revenue by VR (using the organizational_unit parent_id)
+    const revVR = await pool.query(`
+      SELECT p.unit_code AS vr_code, p.unit_name AS vr_name, COALESCE(SUM(i.paid_amount),0) AS total
+      FROM semester_invoices i
+      JOIN users u ON u.id = i.student_id
+      JOIN student_profiles sp ON sp.user_id = u.id
+      JOIN departments d ON d.id = sp.department_id
+      JOIN faculties f ON f.id = d.faculty_id
+      LEFT JOIN organizational_units p ON p.unit_type = 'vice_rectorate'
+      WHERE p.unit_code IS NOT NULL
+      GROUP BY p.unit_code, p.unit_name
+    `);
+
+    res.render('rectorate-finance', {
+      user: req.session.user,
+      revenue: rev.rows[0].total,
+      expenses: exp.rows[0].total,
+      net: rev.rows[0].total - exp.rows[0].total,
+      revSem: revSem.rows,
+      expSem: expSem.rows,
+      revVR: revVR.rows
+    });
+  } catch (err) {
+    console.error('Rectorate finance error:', err);
+    res.status(500).send('Error loading finance data');
+  }
+});
+
 app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
   try {
     const userId = institutionalAuthorization.getSessionUserId(req.session.user);
 
-    // Load the latest authenticated identity from the database.
     const identityResult = await pool.query(`
       SELECT id, username, full_name, role, is_active
       FROM public.users
@@ -8311,11 +9484,11 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
     `, [userId]);
 
     const currentUser = identityResult.rows[0];
-
     if (!currentUser || currentUser.role !== 'rectorate') {
       return res.status(403).send('Your Rectorate Portal account is not active or authorized.');
     }
 
+    // 1) Active appointments
     const result = await pool.query(`
       SELECT a.id, a.appointment_reference, a.portfolio_title,
              a.portfolio_scope, a.starts_at, a.ends_at,
@@ -8331,8 +9504,10 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
     `, [userId]);
 
     const appointments = result.rows;
-    let permissions = [];
 
+    // 2) Permissions with scope_rule
+    let permissions = [];
+    let scopeRules = new Set();
     if (appointments.length) {
       const permissionResult = await pool.query(`
         SELECT DISTINCT perm.permission_code,
@@ -8352,8 +9527,53 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
       `, [userId]);
 
       permissions = permissionResult.rows;
+      permissions.forEach(p => scopeRules.add(p.scope_rule));
     }
 
+    // 3) Appointment scopes
+    let scopedUnitIds = [];
+    let scopedFacIds = [];
+    let scopedDeptIds = [];
+    let scopedDeptCodes = [];
+    if (appointments.length) {
+      const scopeResult = await pool.query(`
+        SELECT scope_type, organizational_unit_id, faculty_id, department_id
+        FROM public.institutional_appointment_scopes
+        WHERE appointment_id = ANY($1::bigint[])
+          AND is_active = TRUE
+          AND starts_at <= NOW()
+          AND (ends_at IS NULL OR ends_at >= NOW())
+      `, [appointments.map(a => Number(a.id))]);
+
+      scopeResult.rows.forEach(s => {
+        if (s.scope_type === 'organizational_unit' && s.organizational_unit_id) scopedUnitIds.push(s.organizational_unit_id);
+        if (s.scope_type === 'faculty' && s.faculty_id) scopedFacIds.push(s.faculty_id);
+        if (s.scope_type === 'department' && s.department_id) scopedDeptIds.push(s.department_id);
+      });
+
+      // 4) Resolve department IDs -> department codes (for directives.target_dept / rectorate_tasks.assigned_to_dept)
+      if (scopedDeptIds.length) {
+        const deptResult = await pool.query(`
+          SELECT code FROM public.departments WHERE id = ANY($1::int[])
+        `, [scopedDeptIds]);
+        scopedDeptCodes = deptResult.rows.map(r => r.code).filter(Boolean);
+      }
+    }
+
+    // Scope resolution flags
+    const universityWide = scopeRules.has('university_wide');
+    const appointmentScoped = scopeRules.has('appointment_scope');
+    const portfolioScoped = scopeRules.has('explicit_portfolio');
+
+    // Helpers: build WHERE fragments with proper parameter numbering
+    const frag = (array, cast) => array && array.length ? `ARRAY[${array.join(',')}]::${cast}` : `'{}'::${cast}`;
+
+    const universityWideLit = universityWide ? 'TRUE' : 'FALSE';
+    const facIdsLit = frag(scopedFacIds, 'int[]') ;
+    const deptIdsLit = frag(scopedDeptIds, 'int[]') ;
+    const deptCodesLit = frag(scopedDeptCodes, 'text[]') ;
+
+    // 5) Scoped queries — all use the same scope literals
     const [
       senateSummaryResult,
       senateRecentResult,
@@ -8366,49 +9586,45 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
     ] = await Promise.all([
       pool.query(`
         SELECT COUNT(*)::int AS total,
-               COUNT(*) FILTER (
-                 WHERE LOWER(TRIM(status)) = 'pending'
-               )::int AS pending
+               COUNT(*) FILTER (WHERE LOWER(TRIM(status)) = 'pending')::int AS pending
         FROM public.senate_requests
+        WHERE ${universityWideLit}
       `),
       pool.query(`
-        SELECT id, title, request_type, submitted_by,
-               status, created_at, reviewed_at
+        SELECT id, title, request_type, submitted_by, status, created_at, reviewed_at
         FROM public.senate_requests
+        WHERE ${universityWideLit}
         ORDER BY created_at DESC, id DESC
         LIMIT 8
       `),
       pool.query(`
         SELECT COUNT(*)::int AS total
         FROM public.directives
+        WHERE ${universityWideLit}
+          OR target_dept = ANY(${deptCodesLit})
       `),
       pool.query(`
         SELECT id, sender_id, target_dept, subject, created_at
         FROM public.directives
+        WHERE ${universityWideLit}
+          OR target_dept = ANY(${deptCodesLit})
         ORDER BY created_at DESC, id DESC
         LIMIT 8
       `),
       pool.query(`
         SELECT COUNT(*)::int AS total,
-               COUNT(*) FILTER (
-                 WHERE LOWER(TRIM(status)) NOT IN
-                   ('completed', 'cancelled', 'closed')
-               )::int AS open,
-               COUNT(*) FILTER (
-                 WHERE deadline < CURRENT_DATE
-                   AND LOWER(TRIM(status)) NOT IN
-                     ('completed', 'cancelled', 'closed')
-               )::int AS overdue,
-               COUNT(*) FILTER (
-                 WHERE LOWER(TRIM(status)) = 'completed'
-               )::int AS completed
+               COUNT(*) FILTER (WHERE LOWER(TRIM(status)) NOT IN ('completed','cancelled','closed'))::int AS open,
+               COUNT(*) FILTER (WHERE deadline < CURRENT_DATE AND LOWER(TRIM(status)) NOT IN ('completed','cancelled','closed'))::int AS overdue,
+               COUNT(*) FILTER (WHERE LOWER(TRIM(status)) = 'completed')::int AS completed
         FROM public.rectorate_tasks
+        WHERE ${universityWideLit}
+          OR assigned_to_dept = ANY(${deptCodesLit})
       `),
       pool.query(`
-        SELECT id, title, description, assigned_to_dept,
-               assigned_by, status, deadline, created_at,
-               completed_at
+        SELECT id, title, description, assigned_to_dept, assigned_by, status, deadline, created_at, completed_at
         FROM public.rectorate_tasks
+        WHERE ${universityWideLit}
+          OR assigned_to_dept = ANY(${deptCodesLit})
         ORDER BY created_at DESC, id DESC
         LIMIT 8
       `),
@@ -8416,9 +9632,25 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
         SELECT
           (SELECT COUNT(*)::int FROM public.users
            WHERE role = 'student'
-             AND LOWER(COALESCE(is_active::text, '')) IN ('1', 'true', 't')) AS students,
-          (SELECT COUNT(*)::int FROM public.faculties
-           WHERE is_active = TRUE) AS faculty,
+             AND LOWER(COALESCE(is_active::text, '')) IN ('1','true','t')
+             AND (${universityWideLit}
+                  OR department_id = ANY(${deptIdsLit})
+                  OR faculty_id = ANY(${facIdsLit}))) AS students,
+          (SELECT COUNT(*)::int FROM public.faculties f
+           WHERE f.is_active = TRUE
+             AND (${universityWideLit} OR f.id IN (
+               SELECT sc.faculty_id
+               FROM public.institutional_appointment_scopes sc
+               JOIN public.institutional_appointments a ON a.id = sc.appointment_id
+               WHERE a.user_id = ${userId}
+                 AND a.status = 'active'
+                 AND a.starts_at <= NOW()
+                 AND (a.ends_at IS NULL OR a.ends_at >= NOW())
+                 AND sc.is_active = TRUE
+                 AND sc.scope_type = 'faculty'
+                 AND sc.starts_at <= NOW()
+                 AND (sc.ends_at IS NULL OR sc.ends_at >= NOW())
+             ))) AS faculties,
           (SELECT COUNT(DISTINCT TRIM(program))::int
            FROM public.fee_structure
            WHERE program IS NOT NULL AND TRIM(program) <> '') AS programs,
@@ -8433,11 +9665,9 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
       `),
       pool.query(`
         SELECT (
-          (SELECT COUNT(*) FROM public.notifications
-           WHERE user_id = $1 AND is_read = 0)
+          (SELECT COUNT(*) FROM public.notifications WHERE user_id = $1 AND is_read = 0)
           +
-          (SELECT COUNT(*) FROM public.messages
-           WHERE receiver_id = $1 AND is_read = 0)
+          (SELECT COUNT(*) FROM public.messages WHERE receiver_id = $1 AND is_read = 0)
         )::int AS unread_count
       `, [userId])
     ]);
@@ -8461,17 +9691,195 @@ app.get('/sis/rectorate-portal', requireRole('rectorate'), async (req, res) => {
       }
     };
 
+    // === RECTORATE REAL KPIs ===
+    const [rectorStats, vrBreakdown, directorateList, pendingDecisions] = await Promise.all([
+      pool.query(`
+        SELECT
+          (SELECT COUNT(*)::int FROM student_profiles WHERE status='active') AS students,
+          (SELECT COUNT(*)::int FROM faculties) AS faculties,
+          (SELECT COUNT(*)::int FROM departments) AS departments,
+          (SELECT COUNT(*)::int FROM users WHERE role='teacher' AND is_active=1) AS academic_staff,
+          (SELECT COUNT(*)::int FROM users WHERE role='director' AND is_active=1) AS directors,
+          (SELECT COALESCE(SUM(paid_amount),0) FROM semester_invoices) AS revenue,
+          (SELECT COALESCE(SUM(amount),0) FROM university_expenses) AS expenses
+      `),
+      pool.query(`
+        SELECT p.unit_code, p.unit_name,
+          (SELECT COUNT(*)::int FROM institutional_appointments a2
+             JOIN organizational_units ou2 ON ou2.id = a2.organizational_unit_id
+            WHERE ou2.parent_unit_id = p.id AND a2.status='active') AS directorates
+          FROM organizational_units p
+          WHERE p.unit_type='vice_rectorate'
+          ORDER BY p.unit_code
+      `).catch(() => ({ rows: [] })),
+      pool.query(`
+        SELECT ou.unit_code, ou.unit_name, u.full_name AS director_name, a.status
+          FROM organizational_units ou
+          LEFT JOIN institutional_appointments a ON a.organizational_unit_id = ou.id AND a.status='active'
+          LEFT JOIN users u ON u.id = a.user_id
+         WHERE ou.unit_type='directorate'
+         ORDER BY ou.unit_name
+         LIMIT 25
+      `),
+      pool.query(`
+        SELECT COUNT(*)::int AS pending FROM institutional_appointments WHERE status='pending'
+      `).catch(() => ({ rows: [{ pending: 0 }] }))
+    ]);
+
+    const rectorKPI = {
+      students: rectorStats.rows[0].students,
+      faculties: rectorStats.rows[0].faculties,
+      departments: rectorStats.rows[0].departments,
+      academic_staff: rectorStats.rows[0].academic_staff,
+      directors: rectorStats.rows[0].directors,
+      revenue: Number(rectorStats.rows[0].revenue || 0),
+      expenses: Number(rectorStats.rows[0].expenses || 0),
+      net: Number(rectorStats.rows[0].revenue || 0) - Number(rectorStats.rows[0].expenses || 0),
+      vr_count: vrBreakdown.rows.length,
+      directorate_count: directorateList.rows.length,
+      pending_appointments: pendingDecisions.rows[0].pending
+    };
+
+    // Enrich currentUser with the primary appointment's position info
+    const primaryAppt = appointments[0] || {};
+    const enrichedUser = {
+      ...currentUser,
+      position_code: primaryAppt.position_code || null,
+      position_title: primaryAppt.position_title || null,
+      portfolio_title: primaryAppt.portfolio_title || null,
+      appointment_reference: primaryAppt.appointment_reference || null
+    };
+
+    // Fetch dynamic menu from DB
+    const menuRows = await req.app.locals.pool.query('SELECT * FROM portal_menu_items WHERE is_active=true ORDER BY group_name, sort_order').catch(() => ({ rows: [] }));
+
     return res.render('rectorate-portal', {
-      user: currentUser,
+      menuItems: menuRows.rows,
+      user: enrichedUser,
       appointments,
       permissions,
-      executiveOverview
+      executiveOverview,
+      rectorKPI,
+      vrBreakdown: vrBreakdown.rows,
+      directoratesList: directorateList.rows
     });
   } catch (err) {
     console.error('Shared Rectorate Portal Error:', err);
     return res.status(500).send('Unable to load the Rectorate Portal.');
   }
 });
+
+// ==========================================
+// RECTORATE DIRECTIVES MODULE
+// ==========================================
+
+// 1. View Directives Dashboard
+app.get('/sis/rectorate-portal/directives', requireRole('rectorate'), async (req, res) => {
+  try {
+    const kpis = await pool.query(`
+      SELECT 
+        COUNT(*) FILTER (WHERE status = 'pending_acknowledgment' OR status = 'in_progress') as active,
+        COUNT(*) FILTER (WHERE deadline < CURRENT_DATE AND status NOT IN ('completed', 'cancelled')) as overdue,
+        COUNT(*) FILTER (WHERE status = 'pending_acknowledgment') as awaiting_ack,
+        COUNT(*) FILTER (WHERE status = 'completed') as completed
+      FROM public.rectorate_directives
+    `);
+
+    const directives = await pool.query(`
+      SELECT d.*, u.unit_name as target_unit_name, usr.full_name as issued_by_name
+      FROM public.rectorate_directives d
+      LEFT JOIN public.organizational_units u ON d.target_unit_id = u.id
+      LEFT JOIN public.users usr ON d.issued_by = usr.id
+      ORDER BY d.issued_at DESC
+    `);
+
+    const targetUnits = await pool.query(`
+      SELECT id, unit_name FROM public.organizational_units 
+      WHERE unit_type IN ('directorate', 'executive_office')
+      ORDER BY unit_name ASC
+    `);
+
+    res.render('rectorate-directives', {
+      user: req.session.user,
+      menuItems: req.menuItems || [],
+      kpis: kpis.rows[0],
+      directives: directives.rows,
+      targetUnits: targetUnits.rows,
+      flash: req.session.flash
+    });
+    req.session.flash = null;
+
+  } catch (err) {
+    console.error('Directives Dashboard Error:', err);
+    res.status(500).send('Error loading directives module.');
+  }
+});
+
+// 2. Issue New Directive
+app.post('/sis/rectorate-portal/directives/issue', requireRole('rectorate'), async (req, res) => {
+  try {
+    const { target_unit_id, subject, body, priority, deadline } = req.body;
+    const issued_by = req.session.user.id;
+
+    const result = await pool.query(`
+      INSERT INTO public.rectorate_directives 
+      (target_unit_id, subject, body, priority, deadline, issued_by)
+      VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, reference_number
+    `, [target_unit_id, subject, body, priority || 'Normal', deadline || null, issued_by]);
+
+    const directiveId = result.rows[0].id;
+    const refNumber = result.rows[0].reference_number;
+
+    const targetUser = await pool.query(`
+      SELECT user_id FROM public.institutional_appointments 
+      WHERE organizational_unit_id = $1 AND status = 'active' LIMIT 1
+    `, [target_unit_id]);
+
+    if (targetUser.rows.length > 0) {
+      const targetUserId = targetUser.rows[0].user_id;
+      
+      await pool.query(`
+        INSERT INTO public.notifications (user_id, title, message, is_read)
+        VALUES ($1, 'New Rectorate Directive Issued', $2, 0)
+      `, [targetUserId, `You have received a new formal directive (${refNumber}): ${subject}`]);
+
+      await pool.query(`
+        INSERT INTO public.messages (sender_id, receiver_id, subject, body, is_read)
+        VALUES ($1, $2, $3, $4, 0)
+      `, [issued_by, targetUserId, `[DIRECTIVE] ${refNumber}: ${subject}`, body]);
+    }
+
+    req.session.flash = { success: `Directive ${refNumber} issued successfully.` };
+    res.redirect('/sis/rectorate-portal/directives');
+
+  } catch (err) {
+    console.error('Issue Directive Error:', err);
+    req.session.flash = { error: 'Failed to issue directive.' };
+    res.redirect('/sis/rectorate-portal/directives');
+  }
+});
+
+// 3. Update Directive Status (Acknowledge / Complete)
+app.post('/sis/rectorate-portal/directives/:id/status', requireRole('rectorate'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    await pool.query(`
+      UPDATE public.rectorate_directives 
+      SET status = $1, completed_at = CASE WHEN $1 = 'completed' THEN NOW() ELSE completed_at END
+      WHERE id = $2
+    `, [status, id]);
+
+    req.session.flash = { success: 'Directive status updated.' };
+    res.redirect('/sis/rectorate-portal/directives');
+  } catch (err) {
+    console.error('Update Directive Status Error:', err);
+    res.redirect('/sis/rectorate-portal/directives');
+  }
+});
+
+// ==========================================
 
 // RECTORATE DASHBOARD AND UNIVERSITY BROADCAST
 // -----------------------------------------------------
@@ -8752,17 +10160,10 @@ app.post('/activate/:token', activationRateLimiter, async (req, res) => {
 
 
 
-// HOD Management Workspaces landing page
-app.get('/sis/department-head/management', requireRole('department_head'), (req, res) => {
-  res.redirect('/sis/department-head/management/budget');
-});
-
-
-// HOD Budget & Resources workspace
-app.use(
-  '/sis/department-head/management/budget',
-  require('./routes/hod-budget-resources')({ pool, requireRole })
-);
+// HOD Management Workspaces — dedicated GET/POST routes
+const hodManagementRouter = require('./routes/hod-management')({ pool });
+app.use('/sis/department-head/management', hodManagementRouter);
+app.use('/sis/directorate-portal', require('./routes/directorate'));
 
 app.listen(PORT, () => {
   console.log(`✅ LuxMind SIS running on port ${PORT}`);
